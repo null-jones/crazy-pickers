@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Lightning Golf — Crazy Pickers</title>
+<meta name="description" content="A birdie on the 18th, in a thunderstorm, with everyone holding a metal stick in the air. One of seventeen unhinged 3D standup name pickers.">
+<link rel="canonical" href="https://elliej.dev/crazy-pickers/pickers/lightning-golf.html">
+<meta name="theme-color" content="#05060c">
+<link rel="icon" type="image/png" sizes="192x192" href="../assets/favicon.png">
+<link rel="apple-touch-icon" href="../assets/favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Crazy Pickers">
+<meta property="og:title" content="Lightning Golf — Crazy Pickers">
+<meta property="og:description" content="A birdie on the 18th, in a thunderstorm, with everyone holding a metal stick in the air. One of seventeen unhinged 3D standup name pickers.">
+<meta property="og:url" content="https://elliej.dev/crazy-pickers/pickers/lightning-golf.html">
+<meta property="og:image" content="https://elliej.dev/crazy-pickers/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Crazy Pickers: a chaotic sticker collage of a crashing car, a cat coughing up a hairball, a toilet, a batter and a zombie, with the words WHO GOES FIRST?!">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lightning Golf — Crazy Pickers">
+<meta name="twitter:description" content="A birdie on the 18th, in a thunderstorm, with everyone holding a metal stick in the air. One of seventeen unhinged 3D standup name pickers.">
+<meta name="twitter:image" content="https://elliej.dev/crazy-pickers/assets/og.png">
+<link rel="stylesheet" href="../shared/base.css">
+</head>
+<body>
+<div class="boot" role="status" aria-live="polite"><div class="spin"></div><p class="t">Lightning Golf</p><p class="s">Warming up the chaos</p><p class="err">Still loading. If this sticks, reload the page.</p></div>
+<script src="../vendor/three.global.js"></script>
+<script src="../shared/sfx.js"></script>
+<script src="../shared/roster.js"></script>
+<script src="../shared/pickers.js"></script>
+<script src="../shared/three-kit.js"></script>
+<script src="../shared/people.js"></script>
+<script src="../shared/app.js"></script>
+<div class="flash" style="position:fixed;inset:0;z-index:14;background:#eef4ff;opacity:0;pointer-events:none"></div>
+<script>
+(function () {
+  const THREE = window.THREE;
+  const EXPOSURE = 1.3;
+  const st = Kit.stage({ fov: 50, exposure: EXPOSURE, far: 400 });
+  const S = st.scene;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const std = (color, roughness = .85, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness }, extra || {}));
+  const flashEl = document.querySelector('.flash');
+
+  // a filthy afternoon on the 18th
+  const sky = Kit.gradientSky([[0, '#1a1d26'], [.35, '#2e3442'], [.48, '#55606e'], [.5, '#6d7884'], [.53, '#2a3326'], [1, '#161c14']]);
+  S.background = sky;
+  Kit.env(st, sky, .8);
+  S.fog = new THREE.Fog(0x3f4752, 26, 120);
+
+  const hemi = new THREE.HemisphereLight(0x9aa6c0, 0x2a3a24, 1.4); S.add(hemi);
+  S.add(new THREE.AmbientLight(0xaab4c8, .3));
+  const dim = new THREE.DirectionalLight(0xc0cadb, 1.6);
+  dim.position.set(-14, 24, 10); dim.target.position.set(0, 0, -2); S.add(dim.target);
+  dim.castShadow = true;
+  dim.shadow.mapSize.set(2048, 2048);
+  Object.assign(dim.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 4, far: 70 });
+  dim.shadow.bias = -0.0005;
+  S.add(dim);
+  // runtime lights, made now (intensity 0) so the strike never recompiles anything
+  const flashLight = new THREE.DirectionalLight(0xe4ecff, 0); flashLight.position.set(4, 30, 8); S.add(flashLight);
+  const boltLight = new THREE.PointLight(0x9fc8ff, 0, 26, 1.4); S.add(boltLight);
+
+  /* ---------- the course ---------- */
+  const fairway = new THREE.Mesh(new THREE.CircleGeometry(160, 48), std(0x2c5a2e, 1));
+  fairway.rotation.x = -Math.PI / 2; fairway.receiveShadow = true; S.add(fairway);
+  const green = new THREE.Mesh(new THREE.CircleGeometry(10, 48), std(0x4c9e50, .9));
+  green.rotation.x = -Math.PI / 2; green.position.set(0, .01, -1.5); green.receiveShadow = true; S.add(green);
+  const fringe = new THREE.Mesh(new THREE.RingGeometry(10, 10.8, 48), std(0x356f38, 1));
+  fringe.rotation.x = -Math.PI / 2; fringe.position.set(0, .012, -1.5); S.add(fringe);
+  const cup = new THREE.Mesh(new THREE.CircleGeometry(.14, 20), std(0x0b0d0a, 1));
+  cup.rotation.x = -Math.PI / 2; cup.position.set(0, .02, 0); S.add(cup);
+  const pole = Kit.cyl(.025, .025, 2.4, 0xf2f2f2, 8, { roughness: .4 }); pole.position.set(.05, 1.2, -.05); S.add(pole);
+  const flagTex = Kit.nameTexture('18', { w: 256, h: 160, bg: '#e8342e', fg: '#ffffff', fill: .5 });
+  const flag = new THREE.Mesh(new THREE.PlaneGeometry(.9, .56, 8, 1), std(0xffffff, .7, { map: flagTex.texture, side: THREE.DoubleSide }));
+  flag.position.set(.5, 2.1, -.05); S.add(flag);
+  const flagBase = flag.geometry.attributes.position.array.slice();
+  const bunker = new THREE.Mesh(new THREE.IcosahedronGeometry(1, 2), std(0xc9b48a, 1));
+  bunker.scale.set(3.4, .28, 2.2); bunker.position.set(9.5, -.12, -7); S.add(bunker);
+  const leafMat = std(0x1f3f24, 1, { flatShading: true }), trunkMat = std(0x3a2a1e, 1);
+  const LEAF = new THREE.IcosahedronGeometry(1, 0), TRUNK = new THREE.CylinderGeometry(.3, .45, 1, 7);
+  for (let i = 0; i < 22; i++) {
+    const a = -Math.PI * .95 + i / 21 * Math.PI * .9, r = Kit.rnd(20, 30), x = Math.cos(a) * r, s = Kit.rnd(1, 1.6);
+    let z = Math.sin(a) * r * .8 - 4;
+    if (Math.abs(x) < 21 && z > -34) z = Kit.rnd(-44, -36);          // never in front of (or through) the grandstand
+    const t = new THREE.Mesh(TRUNK, trunkMat); t.scale.set(s, 4 * s, s); t.position.set(x, 2 * s, z); S.add(t);
+    const l = new THREE.Mesh(LEAF, leafMat); l.scale.set(2.6 * s, 3.4 * s, 2.6 * s); l.position.set(x, 5.4 * s, z); l.castShadow = true; S.add(l);
+  }
+  // a golf cart, abandoned in a hurry
+  {
+    const cart = new THREE.Group(); cart.position.set(-10, 0, -4); cart.rotation.y = .6; S.add(cart);
+    const body = Kit.box(1.6, .6, 2.6, 0xf4f1e6, { roughness: .5 }); body.position.y = .7; cart.add(body);
+    const seat = Kit.box(1.4, .5, .7, 0x2a4a8a, { roughness: .7 }); seat.position.set(0, 1.15, -.2); cart.add(seat);
+    const roof = Kit.box(1.7, .08, 2, 0x2a4a8a, { roughness: .6 }); roof.position.set(0, 2.2, -.1); cart.add(roof);
+    [[-.7, -.9], [.7, -.9], [-.7, .8], [.7, .8]].forEach(([x, z]) => {
+      const post = Kit.cyl(.04, .04, 1.2, 0xcfd3da, 6, { metalness: .6 }); post.position.set(x, 1.6, z * .9); cart.add(post);
+      const wh = Kit.cyl(.3, .3, .2, 0x15161a, 12); wh.rotation.z = Math.PI / 2; wh.position.set(x * 1.05, .3, z); cart.add(wh);
+    });
+  }
+  // storm clouds that light up from inside
+  const cloudMat = std(0x3a3f4a, 1, { flatShading: true, emissive: 0xaab8ff, emissiveIntensity: 0 });
+  const clouds = [];
+  for (let i = 0; i < 16; i++) {
+    const c = new THREE.Mesh(LEAF, cloudMat);
+    c.scale.set(Kit.rnd(7, 13), Kit.rnd(2.5, 4), Kit.rnd(5, 9));
+    c.position.set(Kit.rnd(-40, 40), Kit.rnd(24, 32), Kit.rnd(-50, 6));
+    S.add(c); clouds.push(c);
+  }
+  // rain: one draw of short streaks
+  const RAIN = 1400, rainPos = new Float32Array(RAIN * 6);
+  for (let i = 0; i < RAIN; i++) {
+    const x = Kit.rnd(-24, 24), y = Kit.rnd(0, 26), z = Kit.rnd(-22, 16);
+    rainPos.set([x, y, z, x + .12, y + .7, z], i * 6);
+  }
+  const rainGeo = new THREE.BufferGeometry(); rainGeo.setAttribute('position', new THREE.BufferAttribute(rainPos, 3));
+  const rain = new THREE.LineSegments(rainGeo, new THREE.LineBasicMaterial({ color: 0xbfd0e8, transparent: true, opacity: .35 }));
+  rain.frustumCulled = false; S.add(rain);
+
+  /* ---------- the tournament ---------- */
+  const GC = V3(0, 0, -1.5);                         // centre of the green
+  const _m = new THREE.Object3D(), _c = new THREE.Color();
+  // mown stripes on the fairway, PGA style
+  for (let i = -6; i <= 6; i++) {
+    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(4, 60), std(i % 2 ? 0x2c5a2e : 0x336a35, 1));
+    stripe.rotation.x = -Math.PI / 2; stripe.position.set(i * 4, .004, 18); stripe.receiveShadow = true; S.add(stripe);
+  }
+  // gallery ropes on stakes round the back of the green
+  const ROPE_R = 11.8, ARC0 = -1.95, ARC1 = 1.95;
+  const ringPos = (r, th) => V3(GC.x + Math.sin(th) * r, 0, GC.z - Math.cos(th) * r);
+  {
+    const n = 30, stakes = new THREE.InstancedMesh(new THREE.CylinderGeometry(.04, .05, 1, 6), std(0xe8e2d0, .6), n + 1);
+    const ropes = new THREE.InstancedMesh(new THREE.BoxGeometry(.03, .03, 1), std(0xf2c94c, .7), n);
+    let prev = null;
+    for (let i = 0; i <= n; i++) {
+      const p = ringPos(ROPE_R, ARC0 + (ARC1 - ARC0) * i / n);
+      _m.position.set(p.x, .5, p.z); _m.rotation.set(0, 0, 0); _m.scale.set(1, 1, 1); _m.updateMatrix(); stakes.setMatrixAt(i, _m.matrix);
+      if (prev) {
+        _m.position.set((p.x + prev.x) / 2, .82, (p.z + prev.z) / 2);
+        _m.rotation.set(0, Math.atan2(p.x - prev.x, p.z - prev.z), 0); _m.scale.set(1, 1, p.distanceTo(prev)); _m.updateMatrix(); ropes.setMatrixAt(i - 1, _m.matrix);
+      }
+      prev = p;
+    }
+    S.add(stakes); S.add(ropes);
+  }
+  // the grandstand behind the green, with a roof and the tournament's name
+  const STAND_Z = GC.z - 18, STAND_W = 30, TIERS = 6;
+  {
+    const standMat = std(0x4a5262, .9), seatMat = std(0x1f6f4a, .8);
+    for (let k = 0; k < TIERS; k++) {
+      const tier = Kit.box(STAND_W, .6, 1.1, 0, {}); tier.material = standMat; tier.position.set(0, k * .6 + .3, STAND_Z - k * 1.1); S.add(tier);
+      const seat = Kit.box(STAND_W, .3, .3, 0, {}); seat.material = seatMat; seat.position.set(0, k * .6 + .75, STAND_Z - k * 1.1 - .35); S.add(seat);
+    }
+    const back = Kit.box(STAND_W + 1, 7, .4, 0x353b48, { roughness: .9 }); back.position.set(0, 3.5, STAND_Z - TIERS * 1.1 - .2); S.add(back);
+    const roof = Kit.box(STAND_W + 2, .25, TIERS * 1.1 + 2, 0xf2f2f2, { roughness: .5 }); roof.position.set(0, 7.1, STAND_Z - TIERS * 1.1 / 2 + .4); roof.rotation.x = .06; S.add(roof);
+    [-STAND_W / 2, 0, STAND_W / 2].forEach(x => { const post = Kit.cyl(.12, .12, 6.6, 0xdfe3ea, 8, { metalness: .5 }); post.position.set(x, 3.6, STAND_Z + .4); S.add(post); });
+    const banner = Kit.nameTexture('THE STANDUP OPEN  ·  18TH GREEN  ·  THE STANDUP OPEN', { w: 2048, h: 128, bg: '#123d2a', fg: '#f2d15c', fill: .95 });
+    const hoard = new THREE.Mesh(new THREE.PlaneGeometry(STAND_W, 1.1), std(0xffffff, .6, { map: banner.texture, emissive: 0xffffff, emissiveMap: banner.texture, emissiveIntensity: .35 }));
+    hoard.position.set(0, .56, STAND_Z + .58); S.add(hoard);
+    const fascia = new THREE.Mesh(new THREE.PlaneGeometry(STAND_W + 2, .7), std(0xffffff, .6, { map: banner.texture, emissive: 0xffffff, emissiveMap: banner.texture, emissiveIntensity: .35 }));
+    fascia.position.set(0, 6.75, STAND_Z + 1.45); fascia.rotation.x = .06; S.add(fascia);
+  }
+  // the gallery: hundreds of soggy fans as three instanced draws, a lot of them under umbrellas
+  const CROWD_CAP = 640;
+  const crowdBody = new THREE.InstancedMesh(new THREE.BoxGeometry(.46, 1.2, .32), std(0xffffff, .75), CROWD_CAP);
+  const crowdHead = new THREE.InstancedMesh(new THREE.SphereGeometry(.17, 10, 8), std(0xffffff, .8), CROWD_CAP);
+  const brollies = new THREE.InstancedMesh(new THREE.ConeGeometry(.62, .3, 8, 1, true), std(0xffffff, .55, { side: THREE.DoubleSide }), CROWD_CAP);
+  crowdBody.castShadow = true;
+  [crowdBody, crowdHead, brollies].forEach(m => { m.frustumCulled = false; S.add(m); });
+  const PONCHO = [0xffd23f, 0x2e86de, 0xe84a4a, 0xf1f1f1, 0x27ae60, 0x8e44ad, 0xff8c42, 0x95a5a6, 0x1f2a44];
+  const BROLLY = [0xe84a4a, 0x2e86de, 0xffd23f, 0xffffff, 0x27ae60, 0x1f2a44, 0xff6fb5];
+  const fans = [];
+  function addFan(x, y, z, roofed) {
+    if (fans.length >= CROWD_CAP) return;
+    const i = fans.length;
+    const f = { x, y, z, yaw: Math.atan2(GC.x - x, GC.z - z) + Kit.rnd(-.25, .25), ph: Math.random() * 6.28, h: Kit.rnd(.92, 1.08), umb: !roofed && Math.random() < .42 };
+    fans.push(f);
+    crowdBody.setColorAt(i, _c.set(Kit.pickOne(PONCHO)));
+    crowdHead.setColorAt(i, _c.set(Kit.pickOne(People.SKIN)));
+    brollies.setColorAt(i, _c.set(Kit.pickOne(BROLLY)));
+  }
+  for (let k = 0; k < 3; k++) {
+    const r = ROPE_R + .9 + k * .85, step = .75 / r;
+    for (let th = ARC0 + Kit.rnd(0, step); th < ARC1; th += step * Kit.rnd(.9, 1.25)) {
+      const p = ringPos(r, th);
+      if (p.z < STAND_Z + 2.5 && Math.abs(p.x) < STAND_W / 2 + 1) continue;     // the stand is there
+      addFan(p.x + Kit.rnd(-.12, .12), k * .1, p.z + Kit.rnd(-.12, .12), false);
+    }
+  }
+  for (let k = 0; k < TIERS; k++) for (let x = -STAND_W / 2 + .5; x < STAND_W / 2 - .3; x += Kit.rnd(.62, .85)) {
+    if (Math.random() < .1) continue;
+    addFan(x, k * .6 + .6, STAND_Z - k * 1.1 - .1, true);
+  }
+  [crowdBody, crowdHead, brollies].forEach(m => { m.count = fans.length; m.instanceColor.needsUpdate = true; });
+  let crowdMood = 'idle', moodAt = 0;   // idle | hush | cheer | gasp
+  function crowdTick() {
+    const since = tt - moodAt;
+    for (let i = 0; i < fans.length; i++) {
+      const f = fans[i];
+      let y = f.y, lean = crowdMood === 'hush' ? 0 : Math.sin(tt * .7 + f.ph) * .03;
+      if (crowdMood === 'cheer') y += Math.abs(Math.sin(tt * 8 + f.ph)) * .2 * Math.max(.25, 1 - since / 3);
+      else if (crowdMood === 'gasp') { const k = Math.max(0, 1 - since / 1.6); y += Math.sin(Math.min(1, since * 4) * Math.PI) * .22; lean -= .3 * k; }
+      _m.rotation.set(lean, f.yaw, 0); _m.scale.set(1, f.h, 1);
+      _m.position.set(f.x, y + .6 * f.h, f.z); _m.updateMatrix(); crowdBody.setMatrixAt(i, _m.matrix);
+      _m.scale.set(1, 1, 1);
+      _m.position.set(f.x, y + 1.38 * f.h, f.z); _m.updateMatrix(); crowdHead.setMatrixAt(i, _m.matrix);
+      if (f.umb) { _m.position.set(f.x, y + 1.95 * f.h, f.z); _m.rotation.set(lean * .5, f.yaw, 0); }
+      else _m.position.set(0, -50, 0);
+      _m.updateMatrix(); brollies.setMatrixAt(i, _m.matrix);
+    }
+    crowdBody.instanceMatrix.needsUpdate = crowdHead.instanceMatrix.needsUpdate = brollies.instanceMatrix.needsUpdate = true;
+  }
+  // the leaderboard, filled from the roster
+  const LB = Kit.makeCanvas(1024, 768), lbTex = Kit.texFromCanvas(LB[0]);
+  function drawBoard(rows, struck) {
+    const x = LB[1];
+    x.fillStyle = '#0f3d27'; x.fillRect(0, 0, 1024, 768);
+    x.fillStyle = '#f2d15c'; x.fillRect(0, 0, 1024, 130);
+    x.fillStyle = '#0f3d27'; x.font = "bold 92px Impact, 'Arial Black', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText('LEADERBOARD', 512, 68);
+    rows.slice(0, 6).forEach((r, i) => {
+      const y = 190 + i * 96, hit = r.name === struck;
+      x.fillStyle = hit ? '#c0392b' : (i % 2 ? '#13492f' : '#0f3d27'); x.fillRect(24, y - 44, 976, 88);
+      x.textAlign = 'left'; x.fillStyle = '#ffffff'; x.font = "bold 64px Impact, 'Arial Black', sans-serif";
+      x.fillText(String(i + 1), 50, y);
+      let nm = r.name.toUpperCase(); while (x.measureText(nm).width > 600 && nm.length > 3) nm = nm.slice(0, -1);
+      x.fillText(nm, 140, y);
+      x.textAlign = 'right'; x.fillStyle = hit ? '#ffe14a' : '#ff6b5b';
+      x.fillText(hit ? 'ZAPPED' : r.score, 990, y);
+    });
+    lbTex.needsUpdate = true;
+  }
+  let board = [];
+  function fillBoard() {
+    const names = Roster.all().slice().sort(() => Math.random() - .5);
+    let sc = -14;
+    board = names.map(n => ({ name: n, score: String(sc += Math.random() < .5 ? 0 : 1) }));
+    drawBoard(board, null);
+  }
+  {
+    const lb = new THREE.Group(); lb.position.set(-15.5, 0, GC.z - 11); lb.rotation.y = .62; S.add(lb);
+    const face = new THREE.Mesh(new THREE.PlaneGeometry(8, 6), std(0xffffff, .6, { map: lbTex, emissive: 0xffffff, emissiveMap: lbTex, emissiveIntensity: .45 }));
+    face.position.y = 6.2; lb.add(face);
+    const frame = Kit.box(8.5, 6.5, .4, 0x0b2a1b, { roughness: .8 }); frame.position.set(0, 6.2, -.25); lb.add(frame);
+    [-3, 3].forEach(x => { const leg = Kit.box(.35, 3.2, .35, 0x0b2a1b, {}); leg.position.set(x, 1.6, -.25); lb.add(leg); });
+  }
+  // TV tower, cameraman getting soaked
+  {
+    const tw = new THREE.Group(); tw.position.set(14, 0, GC.z - 9); tw.rotation.y = -.9; S.add(tw);
+    [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => { const leg = Kit.cyl(.07, .07, 5, 0x9aa0aa, 6, { metalness: .6 }); leg.position.set(a, 2.5, b); tw.add(leg); });
+    const deck = Kit.box(2.4, .15, 2.4, 0x5a5f6a, {}); deck.position.y = 5; tw.add(deck);
+    const camBox = Kit.box(.5, .4, .9, 0x1a1c22, { roughness: .4 }); camBox.position.set(0, 5.95, .3); tw.add(camBox);
+    const lens = Kit.cyl(.12, .14, .3, 0x0a0a0c, 10); lens.rotation.x = Math.PI / 2; lens.position.set(0, 5.95, .85); tw.add(lens);
+    const op = People.make({ x: -.1, y: 5.08, z: -.4, facing: 0, shirt: 0x1f2a44 }); tw.add(op.g); tw.userData.op = op;
+    const brolly = new THREE.Mesh(new THREE.ConeGeometry(1, .5, 8, 1, true), std(0x2e86de, .5, { side: THREE.DoubleSide })); brolly.position.set(0, 7.2, 0); tw.add(brolly);
+  }
+
+  /* ---------- the four(teen)some ---------- */
+  const shaftMat = std(0xd8dde6, .25, { metalness: .9 }), gripMat = std(0x1a1a1e, .8);
+  function giveClub(p) {
+    const club = new THREE.Group(); club.position.set(0, -.6, .02); p.arms[1].add(club);
+    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 1.05, 6), shaftMat); shaft.position.y = -.5; club.add(shaft);
+    const grip = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, .22, 8), gripMat); grip.position.y = -.05; club.add(grip);
+    const headMat = std(0xb8bec8, .3, { metalness: .85, emissive: 0xff7a1a, emissiveIntensity: 0 });
+    const head = new THREE.Mesh(new THREE.BoxGeometry(.08, .07, .2), headMat); head.position.set(0, -1.04, .06); club.add(head);
+    club.rotation.x = .25;
+    p.club = club; p.clubHead = head; p.clubMat = headMat;
+  }
+  const hairOf = p => p.hips.children.find(c => c.isMesh && Math.abs(c.position.y - 1.56) < .001);
+  let people = [];
+  function labelFor(name, i) {
+    const l = Kit.label(st, name, { height: .5, minScreen: .026 });
+    l.position.y = 2.35 + (i % 2) * .45;
+    return l;
+  }
+  function placeTeam() {
+    people.forEach(p => { p.label.dispose(); S.remove(p.g); }); people = [];
+    const names = Roster.all();
+    const front = Math.min(names.length, 9), back = names.length - front;
+    const rows = [{ r: 4.7, k: front, off: 0 }, { r: 6.8, k: back, off: .5 }];
+    let ni = 0;
+    rows.forEach(row => {
+      const step = 1.4 / row.r;
+      for (let j = 0; j < row.k; j++) {
+        const th = (j - (row.k - 1) / 2 + (row.k === front ? 0 : row.off)) * step;
+        const x = Math.sin(th) * row.r, z = -Math.cos(th) * row.r;
+        const p = People.make({ x, y: 0, z, facing: Math.atan2(-x, -z) + Kit.rnd(-.15, .15), name: names[ni] });
+        p.label = labelFor(names[ni], ni); p.g.add(p.label);
+        p.hair = hairOf(p);
+        giveClub(p);
+        S.add(p.g); people.push(p);
+        ni++;
+      }
+    });
+  }
+  placeTeam();
+  fillBoard();
+
+  /* ---------- the pro, standing over a birdie putt ---------- */
+  const HOLE = V3(0, .07, 0);
+  const pro = People.make({ x: 0, y: 0, z: 0, facing: 0, scale: 1, shirt: 0xf6f6f6, legs: 0x2b2f3a, skin: 0xd9a273 });
+  S.add(pro.g);
+  const visor = Kit.cyl(.19, .19, .07, 0x1f3f8a, 14, { roughness: .6 }); visor.position.set(0, 1.62, 0); pro.hips.add(visor);
+  const brim = Kit.box(.26, .025, .16, 0x1f3f8a, {}); brim.position.set(0, 1.6, .2); pro.hips.add(brim);
+  const putter = new THREE.Group(); pro.arms[1].add(putter);
+  const pShaft = new THREE.Mesh(new THREE.CylinderGeometry(.016, .016, .78, 6), shaftMat); pShaft.position.y = -.39; putter.add(pShaft);
+  const pGrip = new THREE.Mesh(new THREE.CylinderGeometry(.028, .028, .2, 8), gripMat); pGrip.position.y = -.05; putter.add(pGrip);
+  const blade = new THREE.Mesh(new THREE.BoxGeometry(.24, .05, .07), std(0x2a2d33, .3, { metalness: .85 })); blade.position.set(0, -.78, .02); putter.add(blade);
+  let swing = 0;                                     // putter pendulum, + towards the hole
+  function addressPose() {
+    pro.mode = 'pose';
+    pro.hips.position.y = -.05; pro.hips.rotation.x = .32; pro.hips.rotation.z = 0;
+    pro.legPivots[0].rotation.set(-.15, 0, .12); pro.legPivots[1].rotation.set(-.15, 0, -.12);
+    pro.arms[0].rotation.set(-.42, 0, .36 + swing); pro.arms[1].rotation.set(-.42, 0, -.36 + swing);
+  }
+  // stand side-on to the line with the ball at the putter blade
+  const PRO_AT = V3(-6.1, 0, 3.7), LINE = HOLE.clone().setY(0).sub(PRO_AT).normalize();
+  const PRO_FACE = Math.atan2(-LINE.z, LINE.x);      // local +X points down the line, so they face the camera side
+  let BALL0 = V3(0, 0, 0), PUTT_DIR = V3(0, 0, 0), PUTT_SIDE = V3(0, 0, 0);
+  function placePro() {
+    People.reset(pro); pro.pumping = false; pro.home.copy(PRO_AT);
+    pro.g.position.copy(PRO_AT); pro.g.rotation.y = PRO_FACE; pro.facing = PRO_FACE;
+    swing = 0; addressPose();
+    // grip in the right hand, shaft aimed at a spot on the green just in front of the feet
+    pro.g.updateMatrixWorld(true);
+    const HAND = V3(0, -.6, 0);
+    const spot = PRO_AT.clone().add(V3(Math.sin(PRO_FACE), 0, Math.cos(PRO_FACE)).multiplyScalar(.62)).setY(.035);
+    const aim = pro.arms[1].worldToLocal(spot.clone()).sub(HAND);
+    const len = aim.length();
+    putter.position.copy(HAND);
+    putter.quaternion.setFromUnitVectors(V3(0, -1, 0), aim.normalize());
+    pShaft.scale.y = len / .78; pShaft.position.y = -len / 2;
+    blade.position.set(0, -len, .02);
+    pro.g.updateMatrixWorld(true);
+    const b = blade.getWorldPosition(V3(0, 0, 0));
+    BALL0 = V3(b.x, .07, b.z).addScaledVector(LINE, .08);
+    PUTT_DIR = HOLE.clone().sub(BALL0).setY(0).normalize();
+    PUTT_SIDE = V3(PUTT_DIR.z, 0, -PUTT_DIR.x);
+    ball.position.copy(BALL0); ball.visible = true;
+  }
+
+  /* ---------- props for the strike ---------- */
+  const ball = Kit.ball(.07, 0xffffff, 12, { roughness: .3 }); S.add(ball);
+  placePro();
+  const glowMat = new THREE.SpriteMaterial({ map: Kit.softSprite(), color: 0xb8d4ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const cloudGlow = new THREE.Sprite(glowMat); cloudGlow.scale.setScalar(16); S.add(cloudGlow);
+  const sparkMat = new THREE.SpriteMaterial({ map: Kit.softSprite(), color: 0xd8ecff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const spark = new THREE.Sprite(sparkMat); spark.scale.setScalar(1.3); S.add(spark);
+  const auraMat = new THREE.SpriteMaterial({ map: Kit.softSprite(), color: 0x9fd0ff, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false });
+  const aura = new THREE.Sprite(auraMat); aura.scale.set(2.2, 3.4, 1); S.add(aura);
+  // the bolt: a jagged chain of thin boxes, re-randomised as it flickers
+  const boltMat = new THREE.MeshBasicMaterial({ color: 0xeaf4ff, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false });
+  const boltGlowMat = new THREE.MeshBasicMaterial({ color: 0x7fb4ff, transparent: true, opacity: .45, blending: THREE.AdditiveBlending, depthWrite: false });
+  const UNIT = new THREE.BoxGeometry(1, 1, 1);
+  const SEGS = 30, bolt = new THREE.Group(); bolt.visible = false; S.add(bolt);
+  const segs = [];
+  for (let i = 0; i < SEGS; i++) {
+    const core = new THREE.Mesh(UNIT, boltMat), glow = new THREE.Mesh(UNIT, boltGlowMat);
+    bolt.add(core); bolt.add(glow); segs.push([core, glow]);
+  }
+  const _a = V3(0, 0, 0), _b = V3(0, 0, 0), _Y = V3(0, 1, 0);
+  function placeSeg(i, a, b, w) {
+    const [core, glow] = segs[i];
+    const d = _b.copy(b).sub(a), len = d.length();
+    [core, glow].forEach((m, k) => {
+      m.visible = true;
+      m.position.copy(a).addScaledVector(d, .5);
+      m.quaternion.setFromUnitVectors(_Y, d.normalize());
+      m.scale.set(w * (k ? 4 : 1), len, w * (k ? 4 : 1));
+      d.copy(_b.copy(b).sub(a));
+    });
+  }
+  function zap(target) {
+    segs.forEach(s => s.forEach(m => { m.visible = false; }));
+    const top = target.clone().add(V3(Kit.rnd(-6, 6), 30, Kit.rnd(-6, 2)));
+    const main = 18, pts = [top];
+    for (let i = 1; i <= main; i++) {
+      const p = top.clone().lerp(target, i / main);
+      if (i < main) p.add(V3(Kit.rnd(-1, 1), 0, Kit.rnd(-1, 1)).multiplyScalar(1.4 * (1 - i / main) + .2));
+      pts.push(p);
+    }
+    for (let i = 0; i < main; i++) placeSeg(i, pts[i], pts[i + 1], .09);
+    // two forks
+    let n = main;
+    [4, 9].forEach(from => {
+      let a = pts[from];
+      for (let k = 0; k < 6 && n < SEGS; k++) {
+        const b = a.clone().add(V3(Kit.rnd(-1.6, 1.6), -Kit.rnd(.8, 1.6), Kit.rnd(-1.2, 1.2)));
+        placeSeg(n++, a, b, .05); a = b;
+      }
+    });
+  }
+
+  /* ---------- ambience ---------- */
+  let tt = 0, idling = true, storm = 0, nextFlicker = 2;
+  st.add(dt => {
+    tt += dt;
+    crowdTick();
+    People.animate(pro, tt, dt);
+    if (pro.mode === 'pose' && !pro.pumping) addressPose();
+    people.forEach(p => {
+      People.animate(p, tt, dt);
+      if (p.flee > 0) {                                  // running for the clubhouse
+        p.flee -= dt;
+        p.g.position.addScaledVector(p.fleeDir, 4.2 * dt);
+        if (p.flee <= 0) { p.mode = 'idle'; p.facing = Math.atan2(-p.fleeDir.x, -p.fleeDir.z); }
+      }
+    });
+    // rain
+    const a = rainGeo.attributes.position.array;
+    for (let i = 0; i < RAIN; i++) {
+      const o = i * 6;
+      a[o + 1] -= 26 * dt; a[o + 4] -= 26 * dt; a[o] -= 4 * dt; a[o + 3] -= 4 * dt;
+      if (a[o + 1] < 0) { const x = Kit.rnd(-24, 24), z = Kit.rnd(-22, 16); a[o] = x; a[o + 1] = 26; a[o + 2] = z; a[o + 3] = x + .12; a[o + 4] = 26.7; a[o + 5] = z; }
+    }
+    rainGeo.attributes.position.needsUpdate = true;
+    // the flag flaps
+    const fp = flag.geometry.attributes.position;
+    for (let i = 0; i < fp.count; i++) { const x0 = flagBase[i * 3]; fp.setZ(i, Math.sin(tt * 9 + x0 * 7) * .07 * (x0 + .45)); }
+    fp.needsUpdate = true;
+    // distant sheet lightning now and then
+    if (idling && tt > nextFlicker) { nextFlicker = tt + Kit.rnd(3, 6); storm = .9; }
+    storm = Math.max(0, storm - dt * 3);
+    cloudMat.emissiveIntensity = storm * (Math.random() < .5 ? 1 : .4);
+    if (idling) st.look([Math.sin(tt * .12) * 1.6, 3, 12.5], [0, 1.6, -2.5]);
+    return true;
+  });
+
+  function flash(peak, dur) {
+    return Kit.tween(dur, t => {
+      const k = Math.pow(1 - t, 2) * (Math.random() < .25 && t < .6 ? .45 : 1);
+      flashEl.style.opacity = (peak * k).toFixed(3);
+      st.renderer.toneMappingExposure = EXPOSURE * (1 + 3 * k * peak);
+      flashLight.intensity = 6 * k * peak;
+      cloudMat.emissiveIntensity = 1.4 * k;
+    }, 'linear').then(() => { flashEl.style.opacity = 0; st.renderer.toneMappingExposure = EXPOSURE; flashLight.intensity = 0; });
+  }
+
+  function resetScene() {
+    Kit.clearTweens();
+    flashEl.style.opacity = 0; st.renderer.toneMappingExposure = EXPOSURE; flashLight.intensity = 0; boltLight.intensity = 0;
+    crowdMood = 'idle';
+    bolt.visible = false; glowMat.opacity = 0; sparkMat.opacity = 0; auraMat.opacity = 0;
+    placeTeam();
+    fillBoard();
+    placePro();
+    idling = true;
+  }
+
+  /* ---------- the x-ray, and after ---------- */
+  const boneMat = std(0xf4f6ff, .4, { emissive: 0xcfe2ff, emissiveIntensity: .9 });
+  function skeleton(p) {
+    const bones = [];
+    const b = (parent, geo, x, y, z, s) => { const m = new THREE.Mesh(geo, boneMat); m.position.set(x, y, z); if (s) m.scale.set(s[0], s[1], s[2]); m.visible = false; parent.add(m); bones.push(m); return m; };
+    const SPH = new THREE.SphereGeometry(1, 10, 8), ROD = new THREE.CylinderGeometry(.035, .035, 1, 6), RIB = new THREE.BoxGeometry(1, 1, 1);
+    b(p.hips, SPH, 0, 1.5, 0, [.15, .16, .15]);                       // skull
+    [-1, 1].forEach(sx => b(p.hips, SPH, sx * .055, 1.5, .12, [.04, .045, .03]).material = gripMat);   // sockets
+    b(p.hips, ROD, 0, 1.0, -.03, [1, .62, 1]);                        // spine
+    [1.24, 1.14, 1.04, .94].forEach(y => b(p.hips, RIB, 0, y, .02, [.36 - (1.24 - y) * .3, .03, .26]));
+    b(p.hips, RIB, 0, .74, 0, [.34, .1, .2]);                         // pelvis
+    p.arms.forEach(a => b(a, ROD, 0, -.3, 0, [1, .58, 1]));
+    p.legPivots.forEach(l => b(l, ROD, 0, -.36, 0, [1.2, .72, 1.2]));
+    return bones;
+  }
+  function char(p) {
+    const soot = 0x1d1a18;
+    p.mats.skin.forEach(m => { m.color.set(0x2a2420); m.emissive.set(0); });
+    p.mats.shirt.forEach(m => { m.color.set(soot); });
+    p.mats.legs.forEach(m => { m.color.set(soot); });
+    if (p.hair) p.hair.visible = false;
+    // eyes: two white blinks in the soot
+    p.eyes.forEach(e => { e.material.color.set(0xffffff); e.material.emissive.set(0xffffff); e.material.emissiveIntensity = .7; e.scale.setScalar(1.7); });
+    // hair, standing straight up
+    const spikeMat = std(0x141210, 1, { flatShading: true }), SPIKE = new THREE.ConeGeometry(.045, .32, 5);
+    const spikes = [];
+    for (let i = 0; i < 11; i++) {
+      const a = i / 11 * Math.PI * 2, tilt = i % 2 ? .55 : .3;
+      const s = new THREE.Mesh(SPIKE, spikeMat);
+      s.position.set(Math.cos(a) * .1, 1.66, Math.sin(a) * .1);
+      s.rotation.set(Math.sin(a) * tilt, 0, -Math.cos(a) * tilt);
+      s.scale.setScalar(.01); p.hips.add(s); spikes.push(s);
+    }
+    const mid = new THREE.Mesh(SPIKE, spikeMat); mid.position.set(0, 1.72, 0); mid.scale.setScalar(.01); p.hips.add(mid); spikes.push(mid);
+    Kit.tween(.25, t => spikes.forEach(s => s.scale.setScalar(Math.max(.01, Kit.ease.outBack(t) * 1.1))), 'linear');
+  }
+
+  /* ---------- the run ---------- */
+  async function run(winner, api) {
+    if (people.map(p => p.name).join('|') !== Roster.all().join('|') || people.some(p => p.charred)) resetScene();
+    idling = false;
+    const cam = Kit.chase(st, { rate: 3 });
+    const target = people.find(p => p.name === winner) || people[0];
+    const others = people.filter(p => p !== target);
+    // soft rain: a gentle band of noise, well under everything else
+    const rainHiss = SFX.drone({ noise: true, type: 'bandpass', freq: 1700, Q: .35, gain: .016, rate: 1, attack: 1.2 });
+
+    // the putt: close on the pro, all very serious
+    placePro();
+    const proHead = pro.head.getWorldPosition(V3(0, 0, 0));
+    const toCam = V3(Math.sin(PRO_FACE), 0, Math.cos(PRO_FACE));          // the way the pro is facing
+    cam.to(BALL0.clone().addScaledVector(toCam, 2.3).addScaledVector(PUTT_DIR, .5).add(V3(0, .75, 0)).toArray(), proHead.clone().add(V3(0, -.45, 0)).toArray(), 2.6);
+    api.caption('Quiet please.');
+    crowdMood = 'hush';
+    SFX.noise({ dur: .9, freq: 3200, type: 'highpass', gain: .05, attack: .2 });     // shhh
+    await Kit.wait(700);
+    // two little waggles
+    await Kit.tween(.8, t => { swing = Math.sin(t * Math.PI * 2) * .07; }, 'inOutQuad');
+    // a look at the hole, and back
+    await Kit.tween(.6, t => { pro.hips.rotation.y = Math.sin(t * Math.PI) * .7; pro.g.rotation.y = PRO_FACE; }, 'inOutQuad');
+    pro.hips.rotation.y = 0;
+    api.caption('For birdie on the 18th…');
+    // stay on the pro for the stroke itself, eased down towards the putter
+    cam.to(BALL0.clone().addScaledVector(toCam, 2.0).addScaledVector(PUTT_DIR, .3).add(V3(0, .55, 0)).toArray(), BALL0.clone().addScaledVector(toCam, -.3).add(V3(0, .5, 0)).toArray(), 2.2);
+    await Kit.tween(.6, t => { swing = -.3 * t; }, 'inOutQuad');                  // backswing
+    await Kit.tween(.16, t => { swing = -.3 + .55 * t; }, 'inQuad');               // through
+    SFX.tone({ freq: 520, to: 380, dur: .06, type: 'triangle', gain: .2 }); SFX.tick();
+    // the roll, followed from behind; it breaks, slows, and hangs on the lip
+    const LIP = HOLE.clone().addScaledVector(PUTT_DIR, -.13);
+    cam.rate(5);
+    await Kit.tween(2.5, (t, dt) => {
+      const p = BALL0.clone().lerp(LIP, t).addScaledVector(PUTT_SIDE, Math.sin(t * Math.PI) * .75);
+      const step = p.distanceTo(ball.position);
+      ball.position.copy(p);
+      ball.rotateOnWorldAxis(PUTT_SIDE, step / .07);
+      cam.to(p.clone().addScaledVector(PUTT_DIR, -1.7).addScaledVector(PUTT_SIDE, -.35).add(V3(0, .42, 0)).toArray(), p.clone().lerp(HOLE, .6).add(V3(0, .05, 0)).toArray(), 5);
+      swing = .25 * (1 - Math.min(1, t * 3));
+    }, 'outQuad');
+    api.caption(null);
+    cam.to(HOLE.clone().addScaledVector(PUTT_DIR, -.9).addScaledVector(PUTT_SIDE, -.4).add(V3(0, .3, 0)).toArray(), HOLE.toArray(), 4);
+    // ...hangs there...
+    await Kit.tween(.5, t => { ball.position.copy(LIP).addScaledVector(PUTT_DIR, Math.sin(t * Math.PI * 3) * .006 * (1 - t)); }, 'linear');
+    await Kit.tween(.14, t => { ball.position.copy(LIP.clone().lerp(HOLE, t)); ball.position.y = .07 - .22 * t * t; }, 'inQuad');
+    ball.visible = false;
+    SFX.plink();
+    // the pro's fist pump
+    pro.mode = 'pose'; pro.pumping = true;
+    Kit.tween(.35, t => { pro.hips.rotation.x = .32 * (1 - t); pro.hips.position.y = -.05 * (1 - t); pro.arms[0].rotation.x = -.42 - 2.3 * Kit.ease.outBack(t); }, 'linear')
+      .then(() => { pro.mode = 'cheer'; });
+
+    // everyone goes wild, metal sticks held high
+    people.forEach(p => setTimeout(() => { p.mode = 'cheer'; }, Kit.rnd(0, 220)));
+    SFX.cheer(2.2);
+    crowdMood = 'cheer'; moodAt = tt;
+    cam.to([0, 3.2, 12.8], [0, 2.9, -3], 2.6);
+    await Kit.wait(500);
+    SFX.thunder(.35);
+    storm = 1;
+    api.caption('The storm is choosing.');
+    crowdMood = 'idle';
+
+    // the storm picks: a glow hops from club to club, slowing down
+    const hops = [];
+    const n = Math.min(12, 6 + others.length);
+    for (let i = 0; i < n - 1; i++) {
+      let p; do { p = others.length ? Kit.pickOne(others) : target; } while (others.length > 1 && p === hops[hops.length - 1]);
+      hops.push(p);
+    }
+    hops.push(target);
+    for (let i = 0; i < hops.length; i++) {
+      const p = hops[i];
+      const tip = p.clubHead.getWorldPosition(V3(0, 0, 0));
+      cloudGlow.position.set(tip.x, 6.5, tip.z - 1.5);
+      spark.position.copy(tip);
+      aura.position.set(p.g.position.x, 1.2, p.g.position.z + .2);
+      const last = i === hops.length - 1;
+      Kit.tween(last ? .5 : .18, t => { glowMat.opacity = .8 * (1 - t); sparkMat.opacity = 1 - t; auraMat.opacity = .75 * (1 - t); cloudMat.emissiveIntensity = .5 * (1 - t); }, 'linear');
+      if (p.hair) { const h = p.hair; Kit.tween(.25, t => { h.scale.y = .62 * (1 + .8 * Math.sin(t * Math.PI)); }, 'linear'); }
+      SFX.tone({ freq: 1800 + Math.random() * 600, to: 600, dur: .07, type: 'square', gain: .05 });
+      SFX.noise({ dur: .05, freq: 5000, type: 'highpass', gain: .08 });
+      await Kit.wait(70 + 260 * Math.pow(i / hops.length, 2.2));
+    }
+    api.caption(null);
+    target.mode = 'pose';                                               // frozen, club up
+    target.arms[0].rotation.set(-2.7, 0, -.3); target.arms[1].rotation.set(-2.9, 0, .2);
+    target.hips.position.y = 0; target.hips.rotation.set(0, 0, 0);
+    await Kit.wait(220);
+
+    /* ★ STRIKE ★ */
+    const tip = target.clubHead.getWorldPosition(V3(0, 0, 0));
+    zap(tip);
+    bolt.visible = true;
+    boltLight.position.copy(tip); boltLight.intensity = 60;
+    SFX.thunder(1);
+    setTimeout(() => { SFX.gasp(); crowdMood = 'gasp'; moodAt = tt; }, 250);
+    st.shake(.45, .9);
+    flash(1, .55);
+    pro.mode = 'startle'; pro.startle = 1;
+    others.forEach(p => { p.label.retire(.4); setTimeout(() => { p.mode = 'startle'; p.startle = 1; }, Kit.rnd(30, 160)); });
+    target.clubMat.emissiveIntensity = 3;
+    const bones = skeleton(target);
+    const flesh = [];
+    target.g.traverse(m => { if (m.isMesh && !bones.includes(m)) flesh.push(m); });
+    target.label.visible = false;
+    // x-ray: flip between body and bones, the bolt crackling and re-forking
+    await Kit.tween(.6, (t, dt, raw) => {
+      const xray = Math.floor(raw * 16) % 2 === 0;
+      flesh.forEach(m => { m.visible = !xray; });
+      bones.forEach(m => { m.visible = xray; });
+      target.g.position.x = target.home.x + Math.sin(raw * 90) * .03;
+      if (Math.floor(raw * 8) !== Math.floor((raw - dt / .6) * 8)) zap(tip);
+      bolt.visible = raw < .45 && Math.random() < .8;
+      boltLight.intensity = bolt.visible ? 60 : 0;
+    }, 'linear');
+    bolt.visible = false; boltLight.intensity = 0;
+    flesh.forEach(m => { m.visible = true; }); bones.forEach(m => { m.visible = false; });
+    target.g.position.x = target.home.x;
+
+    // well done
+    char(target);
+    target.charred = true;
+    // and straight to the top of the leaderboard
+    const row = board.find(r => r.name === target.name) || { name: target.name, score: '' };
+    board = [row].concat(board.filter(r => r !== row));
+    drawBoard(board, target.name);
+    target.label.visible = true;
+    target.label.highlight(0xffd23f, 1.4);
+    target.label.position.y = 2.6;
+    target.label.material.depthTest = false; target.label.renderOrder = 30;
+    SFX.sizzle(1.4);
+    Kit.tween(2.5, t => { target.clubMat.emissiveIntensity = 3 * (1 - t); }, 'linear');
+    const head = target.head.getWorldPosition(V3(0, 0, 0));
+    let smoking = true;
+    const smoke = () => { if (!smoking) return false; if (Math.random() < .2) Kit.puffs(st, { origin: head.clone().add(V3(Kit.rnd(-.1, .1), .25, Kit.rnd(-.1, .1))), count: 1, color: 0x8a8a8a, additive: false, speed: .6, dir: V3(0, 1, 0), sizeMin: .25, sizeMax: .45, life: 1.4, gravity: .6, opacity: .55, growMin: .6, growMax: 1 }); return true; };
+    st.add(smoke);
+    const face = V3(Math.sin(target.facing), 0, Math.cos(target.facing));
+    const side = V3(face.z, 0, -face.x);
+    cam.to(head.clone().addScaledVector(face, 2.8).addScaledVector(side, .8).add(V3(0, .15, 0)).toArray(), head.clone().add(V3(0, .3, 0)).toArray(), 3.6);
+    // anyone close by legs it
+    others.forEach(p => {
+      const away = p.g.position.clone().sub(target.g.position).setY(0);
+      const d = away.length();
+      if (d < 3.4) {
+        away.normalize();
+        if (away.z < 0) away.z *= .3;                   // scatter sideways, out of the shot
+        away.x += Math.sign(away.x || 1) * .6; away.normalize();
+        setTimeout(() => { p.fleeDir = away; p.facing = Math.atan2(away.x, away.z); p.g.rotation.y = p.facing; p.mode = 'run'; p.speed = 1.3; p.flee = 1.4; }, Kit.rnd(250, 450));
+      } else setTimeout(() => { if (p.mode !== 'startle') p.mode = 'idle'; }, 900);
+    });
+    if (others.some(p => p.g.position.distanceTo(target.g.position) < 3.4)) setTimeout(() => SFX.scream(1.3), 300);
+    await Kit.wait(1000);
+
+    // a little cough
+    SFX.cough();
+    Kit.puffs(st, { origin: head.clone().addScaledVector(face, .2).add(V3(0, -.05, 0)), count: 6, color: 0x6a6a6a, additive: false, speed: 1.4, dir: face, spread: .5, sizeMin: .15, sizeMax: .3, life: 1, gravity: .3, opacity: .7 });
+    target.eyes.forEach(e => Kit.tween(.18, t => { e.scale.y = 1.7 * (1 - Math.sin(t * Math.PI)) + .05; }, 'linear'));
+    await Kit.wait(900);
+    setTimeout(() => { smoking = false; rainHiss.stop(1.5); }, 2500);
+    cam.stop();
+  }
+
+  Picker.init({
+    key: 'lightning-golf',
+    kicker: 'Struck on the 18th',
+    stinger: () => { SFX.golfClap(); setTimeout(() => SFX.thunder(.3), 500); },
+    tagline: 'Birdie putt on the 18th. Heavy thunderstorm. Everyone is holding a metal stick.',
+    goLabel: 'Take the putt',
+    againLabel: 'Play through',
+    verdict: n => `${n} has been lightly toasted by the weather. ${n} goes first.`,
+    prewarm: [new THREE.MeshStandardMaterial({ color: 0x888888 }), boltMat, boltGlowMat, boneMat],
+    hold: 800,
+    run,
+    reset: resetScene
+  });
+})();
+</script>
+</body>
+</html>

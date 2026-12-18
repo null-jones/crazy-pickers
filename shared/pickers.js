@@ -32,5 +32,7 @@ window.PICKERS = [
   { key: 'pigeon-strike',   emoji: '🐦', accent: '#b9c3d6', accent2: '#8fe0a8', title: 'Pigeon Strike',
     blurb: 'The team is on a park bench. One pigeon has made a decision.' },
   { key: 'sheep-counting',  emoji: '🐑', accent: '#b8a4ff', accent2: '#ffe08a', title: 'Counting Sheep',
-    blurb: 'An insomniac counts the team over a fence. One of them does not clear it.' }
+    blurb: 'An insomniac counts the team over a fence. One of them does not clear it.' },
+  { key: 'lightning-golf',  emoji: '⛳', accent: '#9fd0ff', accent2: '#ffe14a', title: 'Lightning Golf',
+    blurb: 'A birdie on the 18th, in a thunderstorm, with everyone holding a metal stick in the air.' }
 ];

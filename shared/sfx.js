@@ -671,6 +671,47 @@ window.SFX = (function () {
       noise({ dur: .18, freq: 2500, to: 600, type: 'bandpass', Q: 2, gain: .12 });
     },
 
+    /* ---- storm ---- */
+    thunder(gain = 1) {                        // the crack overhead, then the long roll
+      noise({ dur: .14, freq: 2400, type: 'highpass', gain: .55 * gain, attack: .002 });
+      noise({ dur: .5, freq: 500, type: 'bandpass', Q: .7, gain: .5 * gain, attack: .005 });
+      [[0, 3.2, .5], [.25, 2.6, .35], [.7, 3, .3], [1.3, 2.4, .22]].forEach(([at, dur, g]) =>
+        noise({ at, dur, freq: 140 + Math.random() * 60, to: 60, type: 'lowpass', Q: .6, gain: g * gain, attack: .04 }));
+    },
+    gasp(dur = 1.4) {                         // a crowd going "ooooh"
+      const c = ctx(), t0 = c.currentTime;
+      noise({ dur: dur * .8, freq: 600, type: 'bandpass', Q: 1, gain: .05, attack: .08 });
+      for (let i = 0; i < 16; i++) {
+        const t = t0 + Math.random() * .12, len = dur * (.6 + Math.random() * .4);
+        const o = c.createOscillator(); o.type = 'sawtooth';
+        const f0 = 140 + Math.random() * 240;
+        o.frequency.setValueAtTime(f0, t); o.frequency.linearRampToValueAtTime(f0 * 1.5, t + len * .35); o.frequency.linearRampToValueAtTime(f0 * .9, t + len);
+        const b1 = c.createBiquadFilter(); b1.type = 'bandpass'; b1.frequency.value = 320; b1.Q.value = 5;
+        const b2 = c.createBiquadFilter(); b2.type = 'bandpass'; b2.frequency.value = 800; b2.Q.value = 6;
+        const g = c.createGain();
+        g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.06, t + .08); g.gain.exponentialRampToValueAtTime(.0001, t + len);
+        o.connect(b1); o.connect(b2); b1.connect(g); b2.connect(g); g.connect(master);
+        o.start(t); o.stop(t + len + .05);
+      }
+    },
+    plink() {                                  // ball into the cup
+      tone({ freq: 1500, to: 1350, dur: .14, type: 'sine', gain: .14 });
+      tone({ at: .07, freq: 980, dur: .3, type: 'triangle', gain: .12 });
+      noise({ at: .06, dur: .05, freq: 3000, type: 'bandpass', Q: 2, gain: .1 });
+    },
+    golfClap(n = 9) {                          // polite applause, petering out
+      for (let i = 0; i < n * 3; i++) {
+        const at = Math.random() * (1.2 + i * .02);
+        noise({ at, dur: .035, freq: 1500 + Math.random() * 1200, type: 'bandpass', Q: 1.1, gain: .1 * (1 - at / 1.8) + .01 });
+      }
+    },
+    cough() {
+      [0, .3].forEach((at, i) => {
+        noise({ at, dur: .2, freq: 650 - i * 80, type: 'bandpass', Q: .8, gain: .28, attack: .008 });
+        tone({ at, freq: 170 - i * 20, to: 120, dur: .16, type: 'sawtooth', gain: .05, filter: 'lowpass', filterFreq: 700 });
+      });
+    },
+
     sadTrombone() {
       const seq = [[311.13, 0], [293.66, 0.22], [277.18, 0.44], [261.63, 0.66]];
       seq.forEach(([f, at]) => tone({ at, freq: f, to: f * 0.97, dur: at === 0.66 ? 0.9 : 0.24, type: 'sawtooth', gain: 0.13, filter: 'lowpass', filterFreq: 900 }));
