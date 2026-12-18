@@ -1,0 +1,640 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Reindeer Crossing — Crazy Pickers</title>
+<meta name="description" content="The grandmas are walking home down the middle of the road. A runaway reindeer is coming the other way. One of nineteen unhinged 3D standup name pickers.">
+<link rel="canonical" href="https://elliej.dev/crazy-pickers/pickers/reindeer-crossing.html">
+<meta name="theme-color" content="#05060c">
+<link rel="icon" type="image/png" sizes="192x192" href="../assets/favicon.png">
+<link rel="apple-touch-icon" href="../assets/favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Crazy Pickers">
+<meta property="og:title" content="Reindeer Crossing — Crazy Pickers">
+<meta property="og:description" content="The grandmas are walking home down the middle of the road. A runaway reindeer is coming the other way. One of nineteen unhinged 3D standup name pickers.">
+<meta property="og:url" content="https://elliej.dev/crazy-pickers/pickers/reindeer-crossing.html">
+<meta property="og:image" content="https://elliej.dev/crazy-pickers/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Crazy Pickers: a chaotic sticker collage of a crashing car, a cat coughing up a hairball, a toilet, a batter and a zombie, with the words WHO GOES FIRST?!">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Reindeer Crossing — Crazy Pickers">
+<meta name="twitter:description" content="The grandmas are walking home down the middle of the road. A runaway reindeer is coming the other way. One of nineteen unhinged 3D standup name pickers.">
+<meta name="twitter:image" content="https://elliej.dev/crazy-pickers/assets/og.png">
+<link rel="stylesheet" href="../shared/base.css">
+</head>
+<body>
+<div class="boot" role="status" aria-live="polite"><div class="spin"></div><p class="t">Reindeer Crossing</p><p class="s">Warming up the chaos</p><p class="err">Still loading. If this sticks, reload the page.</p></div>
+<script src="../vendor/three.global.js"></script>
+<script src="../shared/sfx.js"></script>
+<script src="../shared/roster.js"></script>
+<script src="../shared/pickers.js"></script>
+<script src="../shared/three-kit.js"></script>
+<script src="../shared/people.js"></script>
+<script src="../shared/app.js"></script>
+<script>
+(function () {
+  const THREE = window.THREE;
+  const st = Kit.stage({ fov: 50, exposure: 1.2, far: 400 });
+  const S = st.scene;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const std = (color, roughness = .85, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness }, extra || {}));
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const lerp = (a, b, t) => a + (b - a) * t;
+
+  // a clear, cold night after the Christmas party
+  const sky = Kit.gradientSky([[0, '#050818'], [.36, '#101a3c'], [.48, '#28365e'], [.5, '#9aa8c8'], [.54, '#dfe6f4'], [1, '#eef2fa']]);
+  S.background = sky;
+  Kit.env(st, sky, .55);
+  S.fog = new THREE.Fog(0x141c38, 34, 150);
+
+  S.add(new THREE.HemisphereLight(0x8a9ad0, 0xdfe6f6, .75));
+  S.add(new THREE.AmbientLight(0x9aa8d0, .22));
+  const moon = new THREE.DirectionalLight(0xc4d2ff, 1.5);
+  moon.position.set(8, 22, 18); moon.target.position.set(0, 0, -1); S.add(moon.target);
+  moon.castShadow = true;
+  moon.shadow.mapSize.set(2048, 2048);
+  Object.assign(moon.shadow.camera, { left: -24, right: 24, top: 20, bottom: -20, near: 4, far: 70 });
+  moon.shadow.bias = -0.0005;
+  S.add(moon);
+  // warm spill from the street lamps; all made now so nothing recompiles mid-run
+  const LAMPS = [-13, 0, 13];
+  LAMPS.forEach(x => { const l = new THREE.PointLight(0xffc27a, 14, 18, 1.3); l.position.set(x, 4.6, -8.2); S.add(l); });
+  const fill = new THREE.PointLight(0xffd6a0, 6, 22, 1.2); fill.position.set(0, 4, 6); S.add(fill);
+
+  /* ---------- the street ---------- */
+  const ROW_F = .6, ROW_B = -1.4;              // where the grandmas stand
+  const LANE_F = 3.7, LANE_B = -4.6;           // where the reindeer runs when it is not aiming at anyone
+  const BANK_F = 6.7, BANK_B = -7.5, BANK_TOP = .62;
+  const snowMat = std(0xeef3fc, 1), slushMat = std(0x4d5466, .55, { metalness: .1 });
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(240, 200), snowMat);
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; S.add(ground);
+  const road = new THREE.Mesh(new THREE.PlaneGeometry(200, 12), slushMat);
+  road.rotation.x = -Math.PI / 2; road.position.set(0, .01, -.6); road.receiveShadow = true; S.add(road);
+  // tyre ruts of old snow down the road
+  const rutMat = std(0x8b92a4, .9);
+  [-3.2, -2.2, 1.4, 2.4].forEach(z => { const r = new THREE.Mesh(new THREE.PlaneGeometry(200, .35), rutMat); r.rotation.x = -Math.PI / 2; r.position.set(0, .015, z); r.receiveShadow = true; S.add(r); });
+  // snowbanks along both kerbs
+  {
+    const geo = new THREE.IcosahedronGeometry(1, 1), n = 2 * 60;
+    const im = new THREE.InstancedMesh(geo, std(0xf4f7fd, 1, { flatShading: true }), n), d = new THREE.Object3D();
+    let i = 0;
+    [BANK_F, BANK_B].forEach(z => {
+      for (let k = 0; k < 60; k++) {
+        d.position.set(-60 + k * 2 + Kit.rnd(-.4, .4), 0, z + Kit.rnd(-.25, .25));
+        d.scale.set(Kit.rnd(1.3, 1.8), Kit.rnd(.55, .72), Kit.rnd(1.1, 1.4));
+        d.rotation.set(0, Kit.rnd(0, 6.28), 0);
+        d.updateMatrix(); im.setMatrixAt(i++, d.matrix);
+      }
+    });
+    im.receiveShadow = true; im.castShadow = true; S.add(im);
+  }
+
+  /* ---------- terraced houses, lit for Christmas ---------- */
+  const HOUSE_Z = -14.5, HW = 8;
+  const winMat = std(0x000000, .6, { emissive: 0xffc777, emissiveIntensity: 1.5 });
+  const WIN = new THREE.PlaneGeometry(1.2, 1.35);
+  const BULB = new THREE.SphereGeometry(.07, 6, 4);
+  const BULB_COLS = [0xff3b3b, 0x3bff6a, 0x4a8bff, 0xffd23b, 0xff7ae0];
+  const eaveBulbs = [];
+  for (let k = 0; k < 11; k++) {
+    const x = -40 + k * HW, h = Kit.rnd(5.2, 6.2);
+    const g = new THREE.Group(); g.position.set(x, 0, HOUSE_Z); S.add(g);
+    const body = Kit.box(HW, h, 6, Kit.pickOne([0x8a4a3a, 0x9a5a44, 0xcdbf9e, 0x6a7a92, 0x7f5a4a]), { roughness: .95 });
+    body.position.y = h / 2; g.add(body);
+    [-1, 1].forEach(sz => {
+      const roof = Kit.box(HW + .02, .22, 3.9, 0x3a3440, { roughness: .9 });
+      roof.position.set(0, h + 1.05, sz * 1.55); roof.rotation.x = sz * -.6; g.add(roof);
+      const cap = Kit.box(HW + .02, .14, 3.7, 0xf2f6fd, { roughness: 1 });
+      cap.position.set(0, h + 1.2, sz * 1.5); cap.rotation.x = sz * -.6; g.add(cap);
+    });
+    const chim = Kit.box(.8, 1.6, .8, 0x7a3a2e, { roughness: .95 }); chim.position.set(Kit.rnd(-2.5, 2.5), h + 1.9, -.6); g.add(chim);
+    [[-2.3, 1.6], [2.3, 1.6], [-2.3, h - 1.6], [2.3, h - 1.6]].forEach(([wx, wy], i) => {
+      if (i === 0 && Math.random() < .5) return;
+      const w = new THREE.Mesh(WIN, winMat); w.position.set(wx, wy, 3.01); g.add(w);
+    });
+    const door = Kit.box(1.1, 2.1, .12, Kit.pickOne([0x8a1f2a, 0x1f5a3a, 0x203a6a]), { roughness: .6 }); door.position.set(0, 1.05, 3); g.add(door);
+    const wreath = new THREE.Mesh(new THREE.TorusGeometry(.26, .09, 6, 14), std(0x1f6a32, .9)); wreath.position.set(0, 1.55, 3.12); g.add(wreath);
+    const bow = Kit.box(.16, .1, .05, 0xd02030); bow.position.set(0, 1.33, 3.17); g.add(bow);
+    for (let b = 0; b < 16; b++) eaveBulbs.push(V3(x - HW / 2 + .25 + b * (HW / 16), h - .05, HOUSE_Z + 3.08));
+  }
+  const eave = new THREE.InstancedMesh(BULB, new THREE.MeshBasicMaterial({ color: 0xffffff }), eaveBulbs.length);
+  { const d = new THREE.Object3D(), c = new THREE.Color(); eaveBulbs.forEach((p, i) => { d.position.copy(p); d.updateMatrix(); eave.setMatrixAt(i, d.matrix); eave.setColorAt(i, c.set(BULB_COLS[i % BULB_COLS.length])); }); }
+  S.add(eave);
+  function blinkEaves(on) {
+    const c = new THREE.Color();
+    for (let i = 0; i < eaveBulbs.length; i++) eave.setColorAt(i, (i + on) % 2 ? c.set(BULB_COLS[i % BULB_COLS.length]) : c.set(0x221a22));
+    eave.instanceColor.needsUpdate = true;
+  }
+
+  // lamp posts on the far pavement
+  LAMPS.forEach(x => {
+    const post = Kit.cyl(.08, .12, 4.4, 0x1e2230, 8, { metalness: .6, roughness: .4 }); post.position.set(x, 2.2, -8.8); S.add(post);
+    const arm = Kit.box(.08, .08, .7, 0x1e2230, { metalness: .6 }); arm.position.set(x, 4.4, -8.5); S.add(arm);
+    const lamp = Kit.ball(.26, 0xfff0d0, 12, { emissive: 0xffd08a, emissiveIntensity: 2.2 }); lamp.position.set(x, 4.25, -8.2); lamp.castShadow = false; S.add(lamp);
+  });
+  // a big tree on the green, and the sign that should have been a warning
+  const lightMats = BULB_COLS.map(c => std(c, .4, { emissive: c, emissiveIntensity: 1.6 }));
+  const blinkers = [];
+  {
+    const g = new THREE.Group(); g.position.set(-17, 0, -9.6); S.add(g);
+    const trunk = Kit.cyl(.25, .3, 1.2, 0x4a3020, 8); trunk.position.y = .6; g.add(trunk);
+    const pine = std(0x1d4f2c, .9, { flatShading: true });
+    [[2.4, 2.6, 1.9], [1.9, 2.2, 3.3], [1.3, 1.9, 4.6]].forEach(([r, h, y]) => {
+      const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9), pine); c.position.y = y; c.castShadow = true; g.add(c);
+    });
+    const star = Kit.ball(.25, 0xffe27a, 8, { emissive: 0xffd040, emissiveIntensity: 2.4 }); star.position.y = 5.75; g.add(star);
+    for (let i = 0; i < 26; i++) {
+      const y = Kit.rnd(1.3, 5.2), r = (5.6 - y) * .5 + .08, a = Kit.rnd(0, 6.28);
+      const b = new THREE.Mesh(BULB, lightMats[i % lightMats.length]); b.scale.setScalar(1.4);
+      b.position.set(Math.cos(a) * r, y, Math.sin(a) * r); g.add(b);
+    }
+  }
+  {
+    const [c, x] = Kit.makeCanvas(256, 240);
+    x.fillStyle = '#fff'; x.strokeStyle = '#d0202a'; x.lineWidth = 22; x.lineJoin = 'round';
+    x.beginPath(); x.moveTo(128, 18); x.lineTo(240, 222); x.lineTo(16, 222); x.closePath(); x.fill(); x.stroke();
+    x.fillStyle = '#111'; x.strokeStyle = '#111'; x.lineWidth = 6; x.lineCap = 'round';
+    x.beginPath(); x.ellipse(122, 160, 34, 16, -.12, 0, Math.PI * 2); x.fill();           // body
+    [[96, 168, 84, 204], [108, 170, 104, 204], [138, 168, 146, 204], [150, 162, 166, 198]].forEach(([a, b, cc, d]) => { x.beginPath(); x.moveTo(a, b); x.lineTo(cc, d); x.stroke(); });
+    x.beginPath(); x.moveTo(150, 152); x.lineTo(166, 122); x.stroke();                       // neck
+    x.beginPath(); x.ellipse(172, 118, 12, 7, .3, 0, Math.PI * 2); x.fill();                  // head
+    [[164, 112, 152, 86], [158, 100, 144, 96], [170, 110, 178, 84], [176, 96, 190, 90]].forEach(([a, b, cc, d]) => { x.lineWidth = 4; x.beginPath(); x.moveTo(a, b); x.lineTo(cc, d); x.stroke(); });
+    const g = new THREE.Group(); g.position.set(13.8, 0, -9.2); g.rotation.y = -.25; S.add(g);
+    const post = Kit.cyl(.05, .05, 2.6, 0x9aa0aa, 8, { metalness: .6 }); post.position.y = 1.3; g.add(post);
+    const sign = new THREE.Mesh(new THREE.PlaneGeometry(1.3, 1.22), new THREE.MeshStandardMaterial({ map: Kit.texFromCanvas(c), transparent: true, roughness: .5 }));
+    sign.position.set(0, 2.75, .06); g.add(sign);
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.3, .36), new THREE.MeshStandardMaterial({ map: Kit.nameTexture('CROSSING', { w: 512, h: 140, bg: '#fff', fg: '#111', border: '#111', borderWidth: 8 }).texture, roughness: .5 }));
+    plate.position.set(0, 1.9, .06); g.add(plate);
+  }
+
+  // falling snow
+  const FLAKES = 1400, flakePos = new Float32Array(FLAKES * 3), flakeSpd = new Float32Array(FLAKES);
+  for (let i = 0; i < FLAKES; i++) { flakePos.set([Kit.rnd(-32, 32), Kit.rnd(0, 16), Kit.rnd(-22, 15)], i * 3); flakeSpd[i] = Kit.rnd(.6, 1.4); }
+  const flakeGeo = new THREE.BufferGeometry(); flakeGeo.setAttribute('position', new THREE.BufferAttribute(flakePos, 3));
+  const flakes = new THREE.Points(flakeGeo, new THREE.PointsMaterial({ map: Kit.softSprite(), size: .16, transparent: true, depthWrite: false, opacity: .9, color: 0xffffff }));
+  flakes.frustumCulled = false; S.add(flakes);
+
+  /* ---------- the grandmas ---------- */
+  const SP = 1.75;
+  const CARDI = [0x8a3a5a, 0x6f8f6a, 0x8a2a35, 0x9a88c0, 0xc29a3e, 0x3f7a82, 0xc8323c, 0x2f7046, 0xb07a8a, 0x5a6aa0];
+  const SKIRT = [0x3a3448, 0x5a3a3a, 0x2f3a52, 0x6a5a48, 0x4a2a3a, 0x30463a];
+  const TIGHTS = [0xd8b8a2, 0x3a3236, 0xc9a890];
+  const GREY = [0xf0f0f4, 0xd8d8de, 0xbfc0c8, 0xe8e2d8, 0xa9aab4];
+  const HATS = [0xc8323c, 0x2f7a46, 0xece3cf, 0x6a4a8a, 0x2f4f8a];
+  const BAGS = [0x5a2a3a, 0x2b2b30, 0x7a5a3a, 0x3a4a6a, 0x8a1f2a];
+  const mc = {};
+  const matOf = (c, r = .85, extra) => mc[c + ':' + r] ||= std(c, r, extra);
+  const SKIRT_G = new THREE.CylinderGeometry(.25, .37, .52, 12), SPH = new THREE.SphereGeometry(1, 12, 9);
+  const RING = new THREE.TorusGeometry(.044, .009, 6, 14), BAG = new THREE.BoxGeometry(.24, .2, .09), HANDLE = new THREE.TorusGeometry(.07, .012, 6, 12, Math.PI);
+  const STICK = new THREE.CylinderGeometry(.018, .018, .78, 6), HAT = new THREE.SphereGeometry(.19, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+  const BRIM = new THREE.CylinderGeometry(.195, .195, .08, 12), THUMB = new THREE.CylinderGeometry(.024, .024, .1, 6);
+  const frameMat = std(0x8a7040, .4, { metalness: .6 }), stickMat = std(0x5a3a22, .7);
+  const printMat = std(0x150e08, 1);
+  const PRINT = new THREE.CylinderGeometry(.045, .045, .012, 10);
+  { const m = new THREE.Mesh(PRINT, printMat); m.position.y = -50; S.add(m); }   // uploaded now, not at the landing
+  function mk(geo, mat, parent, p, s) { const x = new THREE.Mesh(geo, mat); x.position.set(p[0], p[1], p[2]); if (s) x.scale.set(s[0], s[1], s[2]); parent.add(x); return x; }
+
+  function makeGran(name, x, z, row, i) {
+    const p = People.make({ x, y: .05, z, facing: 0, name, scale: Kit.rnd(.84, .97), shirt: Kit.pickOne(CARDI), legs: Kit.pickOne(TIGHTS), skin: Kit.pickOne(People.SKIN.slice(0, 4).concat([0xffd9b8])), hair: Kit.pickOne(GREY) });
+    p.mode = 'pose'; p.row = row; p.yaw = 0; p.s = { state: 'chat', k: 0 };
+    const H = p.hips;
+    const hair = H.children[2];
+    const skirt = mk(SKIRT_G, matOf(Kit.pickOne(SKIRT)), H, [0, .56, 0]); skirt.castShadow = true;
+    // the hair and its bun are one piece, in case it turns out to be a wig
+    p.wig = new THREE.Group(); H.add(p.wig); p.wig.add(hair);
+    mk(SPH, hair.material, p.wig, [0, 1.6, -.14], [.095, .095, .095]);
+    [-1, 1].forEach(sx => mk(RING, frameMat, H, [sx * .065, 1.5, .168]));
+    mk(new THREE.BoxGeometry(.045, .01, .01), frameMat, H, [0, 1.505, .172]);
+    const bag = new THREE.Group(); bag.position.set(0, -.62, 0); p.arms[1].add(bag);
+    const bm = matOf(Kit.pickOne(BAGS), .5);
+    mk(BAG, bm, bag, [0, -.16, 0]); mk(HANDLE, bm, bag, [0, -.06, 0]);
+    if (Math.random() < .4) { p.stick = mk(STICK, stickMat, p.arms[0], [0, -.98, .03]); }
+    if (Math.random() < .5) {
+      p.hat = new THREE.Group(); H.add(p.hat);
+      const hm = matOf(Kit.pickOne(HATS), .95);
+      mk(HAT, hm, p.hat, [0, 1.53, -.01], [1, .95, 1]); mk(BRIM, hm, p.hat, [0, 1.55, -.01]);
+      mk(SPH, matOf(0xf4f0e8, 1), p.hat, [0, 1.74, -.01], [.065, .065, .065]);
+    }
+    p.thumb = mk(THUMB, p.mats.skin[0], p.arms[0], [.03, -.68, 0]); p.thumb.visible = false;
+    p.thumbs = 0;
+    p.label = Kit.label(st, name, { height: .5, minScreen: .026 });
+    p.label.position.y = row === 1 ? 2.8 : 1.95;
+    p.g.add(p.label);
+    S.add(p.g);
+    return p;
+  }
+
+  let grans = [], LIM = 8;
+  function lineUp() {
+    grans.forEach(p => { p.label.dispose(); S.remove(p.g); }); grans = [];
+    const names = Roster.all(), n = names.length;
+    const front = n <= 5 ? n : Math.ceil(n / 2), back = n - front;
+    for (let j = 0; j < front; j++) grans.push(makeGran(names[j], (j - (front - 1) / 2) * SP + Kit.rnd(-.12, .12), (back ? ROW_F : -.4) + Kit.rnd(-.15, .15), 0, j));
+    for (let j = 0; j < back; j++) grans.push(makeGran(names[front + j], (j - (back - 1) / 2 + (back === front ? .5 : 0)) * SP + Kit.rnd(-.12, .12), ROW_B + Kit.rnd(-.15, .15), 1, front + j));
+    grans.forEach(p => { p.home = p.g.position.clone(); });
+    LIM = Math.max(5, (front - 1) / 2 * SP + 1.5);
+  }
+  lineUp();
+  st.look([0, 3.7, 14.3], [0, 1.4, -1.6]);   // so a chase camera never starts from the origin
+
+  // grandma body language; People runs in 'pose' mode and this does the rest
+  let lookAt = null;
+  function granTick(p, tt, dt) {
+    if (p.mode === 'knocked') {
+      if (p.thumbs > 0) {
+        p.thumbs = Math.min(1, p.thumbs + dt * 2.2);
+        const k = p.thumbs;
+        p.arms[0].rotation.set(lerp(-1.6, -1.45, k) + Math.sin(tt * 6) * .06 * k, 0, lerp(-.9, -.05, k));
+        p.arms[1].rotation.set(-.4, 0, .9);
+      }
+      return;
+    }
+    const A = p.arms, L = p.legPivots, H = p.hips, s = p.s, t2 = tt + p.phase;
+    if (s.state === 'fly') {             // the launch tween owns the body; just flail
+      A[0].rotation.set(-2.4 + Math.sin(tt * 30) * .6, 0, .7); A[1].rotation.set(-2.4 + Math.cos(tt * 28) * .6, 0, -.7);
+      L[0].rotation.x = Math.sin(tt * 26) * .8; L[1].rotation.x = -Math.sin(tt * 26) * .8;
+      return;
+    }
+    let want = Math.sin(t2 * .35) * .4;
+    if (lookAt && s.state !== 'chat') want = clamp(Math.atan2(lookAt.x - p.g.position.x, lookAt.z - p.g.position.z), -1.25, 1.25);
+    p.yaw += (want - p.yaw) * Math.min(1, dt * 6);
+    p.g.rotation.y = p.yaw;
+    H.position.y = 0; H.rotation.set(.1, 0, Math.sin(t2 * 1.4) * .025);
+    p.head.rotation.set(0, 0, 0);
+    L[0].rotation.set(0, 0, 0); L[1].rotation.set(0, 0, 0);
+    A[0].rotation.set(p.stick ? -.18 : Math.sin(t2 * 1.1) * .08, 0, .08);
+    A[1].rotation.set(-.22, 0, -.14);
+    switch (s.state) {
+      case 'chat': {
+        p.head.rotation.x = Math.sin(t2 * 2.3) * .08;
+        if (!p.stick) A[0].rotation.x = -.35 - Math.max(0, Math.sin(t2 * 1.7)) * .7;
+        const step = Math.sin(t2 * 2.2) * .12;           // a little pottering shuffle
+        L[0].rotation.x = step; L[1].rotation.x = -step;
+        break;
+      }
+      case 'look':
+        H.rotation.x = .02;
+        break;
+      case 'startle': {
+        s.k = Math.max(0, s.k - dt * 1.6);
+        const k = s.k;
+        A[0].rotation.x = A[1].rotation.x = -2.5 * k;
+        H.position.y = Math.sin((1 - k) * Math.PI) * .2;
+        H.rotation.x = -.25 * k;
+        if (k <= 0) s.state = 'look';
+        break;
+      }
+      case 'leap':
+        A[0].rotation.set(-2.9 + Math.sin(tt * 24) * .2, 0, .35); A[1].rotation.set(-2.9 + Math.cos(tt * 22) * .2, 0, -.35);
+        L[0].rotation.x = -1.3; L[1].rotation.x = -.9;
+        H.rotation.x = -.15;
+        break;
+      case 'swing': {
+        s.k += dt / .5;
+        const k = s.k;
+        const ax = k < .55 ? lerp(-.2, 1.5, k / .55) : lerp(1.5, -2.5, clamp((k - .55) / .3, 0, 1));
+        A[1].rotation.set(ax, 0, -.3);
+        H.rotation.y = k < .55 ? -.35 * k / .55 : lerp(-.35, .45, clamp((k - .55) / .3, 0, 1));
+        if (k > 2) s.state = 'look';
+        break;
+      }
+      case 'dizzy': {
+        s.k += dt;
+        p.g.rotation.y = p.yaw + Math.min(1, s.k / .8) * Math.PI * 2;
+        H.rotation.z = Math.sin(tt * 9) * .16 * Math.max(0, 1 - s.k / 2);
+        A[0].rotation.set(-1.2, 0, .5); A[1].rotation.set(-1.2, 0, -.5);
+        if (s.k > 2) s.state = 'look';
+        break;
+      }
+      case 'gasp':
+        A[0].rotation.set(-2.55, 0, .6); A[1].rotation.set(-2.55, 0, -.6);
+        H.rotation.x = -.18; H.position.y = .03;
+        if (tt > s.until) s.state = 'chat';
+        break;
+    }
+  }
+
+  /* ---------- the reindeer ---------- */
+  const deer = (() => {
+    const g = new THREE.Group(); g.scale.setScalar(.85);
+    const inner = new THREE.Group(); g.add(inner);
+    const brown = std(0x7b5434, .9), light = std(0xcfb38c, .95), dark = std(0x3b2a1f, .8), antlerM = std(0xdccca6, .7), hoofM = std(0x1d1612, .6);
+    const white = std(0xf4f1ea, .9), black = std(0x0d0b0a, .3), harness = std(0xa81e2a, .55), gold = std(0xe8b83a, .25, { metalness: .85 });
+    const CY = new THREE.CylinderGeometry(1, 1, 1, 8);
+    const body = mk(SPH, brown, inner, [0, 1.42, 0], [.44, .47, .98]); body.castShadow = true;
+    mk(SPH, light, inner, [0, 1.25, .05], [.36, .32, .82]);
+    mk(SPH, white, inner, [0, 1.5, -.92], [.16, .2, .1]);                 // tail
+    mk(SPH, light, inner, [0, 1.62, .78], [.26, .34, .26]);               // chest ruff
+    const neck = new THREE.Group(); neck.position.set(0, 1.66, .74); inner.add(neck);
+    const nk = mk(CY, brown, neck, [0, .34, .14], [.17, .72, .19]); nk.rotation.x = .5; nk.castShadow = true;
+    const head = new THREE.Group(); head.position.set(0, .72, .34); neck.add(head);
+    const hd = mk(SPH, brown, head, [0, 0, .1], [.2, .22, .38]); hd.castShadow = true;
+    mk(SPH, dark, head, [0, -.06, .42], [.13, .12, .13]);
+    mk(SPH, black, head, [0, -.03, .53], [.06, .045, .03]);               // an ordinary black nose
+    [-1, 1].forEach(sx => {
+      mk(SPH, white, head, [sx * .15, .08, .2], [.06, .06, .05]);
+      mk(SPH, black, head, [sx * .17, .08, .23], [.03, .035, .03]);
+      const ear = mk(new THREE.ConeGeometry(.06, .22, 6), brown, head, [sx * .2, .14, -.05]); ear.rotation.z = -sx * 1.1;
+    });
+    // collar with bells
+    const collar = mk(new THREE.TorusGeometry(.24, .05, 6, 16), harness, neck, [0, .06, .02]); collar.rotation.x = Math.PI / 2 - .5;
+    for (let b = 0; b < 5; b++) { const a = -1.1 + b * .55; mk(SPH, gold, neck, [Math.sin(a) * .27, -.08 - Math.cos(a) * .04, .14 + Math.cos(a) * .2], [.07, .07, .07]); }
+    const strap = mk(new THREE.TorusGeometry(.48, .05, 6, 18), harness, inner, [0, 1.42, .35]); strap.scale.set(1, 1.02, 1);
+    [-1, 1].forEach(sx => mk(SPH, gold, inner, [sx * .46, 1.2, .35], [.07, .07, .07]));
+    // antlers, built from segments, with fairy lights caught in them
+    const antlers = new THREE.Group(); antlers.position.set(0, .16, -.02); antlers.scale.setScalar(1.35); head.add(antlers);
+    const _a = V3(0, 0, 0), _up = V3(0, 1, 0);
+    function seg(a, b, r) {
+      const m = new THREE.Mesh(CY, antlerM);
+      const A = V3(...a), B = V3(...b);
+      m.position.copy(A).add(B).multiplyScalar(.5);
+      m.scale.set(r, A.distanceTo(B), r);
+      m.quaternion.setFromUnitVectors(_up, _a.copy(B).sub(A).normalize());
+      m.castShadow = true; antlers.add(m);
+    }
+    const tips = [];
+    [-1, 1].forEach(sx => {
+      const P = [[sx * .07, 0, 0], [sx * .3, .36, -.14], [sx * .44, .72, -.06], [sx * .38, 1.02, .12]];
+      for (let i = 0; i < 3; i++) seg(P[i], P[i + 1], .035 - i * .006);
+      seg(P[1], [sx * .2, .62, .16], .022); seg(P[2], [sx * .66, .94, -.14], .02); seg(P[2], [sx * .3, .96, .02], .02);
+      tips.push(P[1], P[2], P[3], [sx * .2, .62, .16], [sx * .66, .94, -.14], [sx * .55, .5, -.12], [sx * .36, .86, .05]);
+    });
+    tips.forEach((t, i) => { const b = mk(BULB, lightMats[i % lightMats.length], antlers, t); b.scale.setScalar(.85); });
+    // legs
+    const legs = [];
+    [[-.2, 1.18, .62], [.2, 1.18, .62], [-.21, 1.22, -.62], [.21, 1.22, -.62]].forEach(([x, y, z], i) => {
+      const pv = new THREE.Group(); pv.position.set(x, y, z); inner.add(pv);
+      mk(SPH, brown, pv, [0, -.05, 0], [.13, .24, .16]);
+      const l = mk(CY, i < 2 ? brown : dark, pv, [0, -.6, 0], [.085, 1.12, .085]); l.castShadow = true;
+      mk(new THREE.BoxGeometry(.14, .1, .18), hoofM, pv, [0, -1.17, .02]);
+      legs.push(pv);
+    });
+    g.position.set(-90, 0, LANE_F); g.visible = false;
+    S.add(g);
+    return { g, inner, neck, head, antlers, legs, phase: 0, beat: 0, jerk: 0, run: null };
+  })();
+
+  /* ---------- ambience ---------- */
+  let tt = 0, idling = true, blinkAt = 0, blinkOn = 0;
+  const _v = V3(0, 0, 0), _t = V3(0, 0, 0), _c = V3(0, 0, 0);
+  st.add(dt => {
+    tt += dt;
+    grans.forEach(p => { People.animate(p, tt, dt); granTick(p, tt, dt); });
+    // snow
+    for (let i = 0; i < FLAKES; i++) {
+      let y = flakePos[i * 3 + 1] - dt * flakeSpd[i];
+      flakePos[i * 3] += Math.sin(tt * .7 + i) * dt * .25;
+      if (y < 0) y += 16;
+      flakePos[i * 3 + 1] = y;
+    }
+    flakeGeo.attributes.position.needsUpdate = true;
+    // fairy lights
+    if (tt > blinkAt) {
+      blinkAt = tt + .55; blinkOn ^= 1; blinkEaves(blinkOn);
+      lightMats.forEach((m, i) => { m.emissiveIntensity = (i + blinkOn) % 2 ? 2.2 : .5; });
+    }
+    deerTick(dt);
+    if (idling) st.look([Math.sin(tt * .1) * 3, 3.7, 13.5 + Math.cos(tt * .1) * .8], [0, 1.4, -1.6]);
+    return true;
+  });
+
+  function deerTick(dt) {
+    const R = deer.run;
+    if (!R) return;
+    // slow motion for the moment it meets its grandma
+    const sf = R.slow ? lerp(.3, 1, clamp((R.lastD - 1.2) / 5, 0, 1)) : 1;
+    R.u = Math.min(1, R.u + dt * SPEED * sf / R.len);
+    R.curve.getPointAt(R.u, deer.g.position);
+    R.curve.getTangentAt(Math.min(.999, R.u), _v);
+    _t.copy(deer.g.position).add(_v);
+    deer.g.lookAt(_t);
+    // gallop
+    deer.phase += dt * 12 * sf;
+    const s = deer.phase, L = deer.legs;
+    L[0].rotation.x = Math.sin(s) * .85; L[1].rotation.x = Math.sin(s + .5) * .85;
+    L[2].rotation.x = Math.sin(s + Math.PI) * .9; L[3].rotation.x = Math.sin(s + Math.PI + .5) * .9;
+    deer.inner.position.y = Math.abs(Math.sin(s)) * .16;
+    deer.inner.rotation.x = Math.sin(s) * .07;
+    deer.jerk = Math.max(0, deer.jerk - dt * 2.2);
+    deer.neck.rotation.x = Math.sin(s + 1) * .12 + deer.jerk * .5;
+    deer.neck.rotation.z = Math.sin(tt * 40) * .3 * deer.jerk;
+    // sound, louder when it is near the camera
+    st.camera.getWorldPosition(_c);
+    const gain = clamp(7 / (deer.g.position.distanceTo(_c) + 1), .04, 1) * (R.quiet ? .5 : 1);
+    const beat = Math.floor(s / (Math.PI / 2));
+    if (beat !== deer.beat) {
+      deer.beat = beat;
+      SFX.hoof(.22 * gain);
+      if (beat % 2) SFX.sleighBells(4, .05 * gain);
+    }
+    // the person it is aiming at, and everyone else in its way
+    const dx = deer.g.position.x - R.vp.x, dz = deer.g.position.z - R.vp.z, d = Math.hypot(dx, dz);
+    if (R.onTick) R.onTick(d);
+    grans.forEach(p => {
+      if (p === R.v || p.s.state !== 'look' && p.s.state !== 'chat') return;
+      if (Math.hypot(deer.g.position.x - p.g.position.x, deer.g.position.z - p.g.position.z) < 2.6) { p.s.state = 'startle'; p.s.k = 1; }
+    });
+    R.lastD = d;
+    if (R.u >= 1) { deer.run = null; R.resolve(); }
+  }
+
+  // one run down the street, swerving at grandma v and back out to its lane
+  const SPEED = 17;
+  let lastLane = LANE_F;
+  function pass(v, kind, dir, onTick) {
+    const vp = v.home.clone();
+    const lane = v.row === 1 ? LANE_B : v.row === 0 && grans.some(p => p.row === 1) ? LANE_F : (Math.random() < .5 ? LANE_F : LANE_B);
+    const side = Math.sign(lane - vp.z);
+    const off = kind === 'bag' ? 1.15 : kind === 'hat' ? .5 : 0;
+    const pz = vp.z + side * off, EXT = LIM + 22;
+    const pts = [V3(-dir * EXT, 0, lane), V3(vp.x - dir * 7, 0, lane), V3(vp.x - dir * 3.2, 0, lane), V3(vp.x - dir * 1.2, 0, pz + side * .8),
+      V3(vp.x, 0, pz), V3(vp.x + dir * 1.2, 0, pz + side * .8), V3(vp.x + dir * 3.2, 0, lane), V3(vp.x + dir * 7, 0, lane), V3(dir * EXT, 0, lane)];
+    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+    deer.g.visible = true;
+    lastLane = lane;
+    return new Promise(resolve => {
+      deer.run = { curve, u: 0, len: curve.getLength(), v, vp, lane, side, onTick, lastD: Infinity, slow: true, resolve };
+    });
+  }
+
+  /* ---------- props ---------- */
+  const snowBurstMat = std(0xf4f8ff, 1);
+  const starTex = Kit.spark('rgba(255,236,120,1)', 'rgba(255,200,40,0)');
+  let snagged = [];
+
+  function resetScene() {
+    Kit.clearTweens();
+    if (deer.run) { const r = deer.run.resolve; deer.run = null; r(); }
+    snagged.forEach(o => o.parent && o.parent.remove(o)); snagged = [];
+    deer.g.visible = false; deer.g.position.set(-90, 0, LANE_F);
+    lookAt = null;
+    lineUp();
+    idling = true;
+  }
+
+  /* ---------- the run ---------- */
+  let dirty = false;
+  async function run(winner, api) {
+    if (dirty || grans.map(p => p.name).join('|') !== Roster.all().join('|')) resetScene();
+    dirty = true;
+    idling = false;
+    const cam = Kit.chase(st, { rate: 2.4 });
+    const target = grans.find(p => p.name === winner) || grans[0];
+    const others = grans.filter(p => p !== target);
+    const victims = others.slice().sort(() => Math.random() - .5).slice(0, Math.min(3, others.length));
+    const kinds = ['leap', 'bag', 'hat'].sort(() => Math.random() - .5);
+    let dir = Math.random() < .5 ? 1 : -1;
+
+    // something is coming
+    api.caption('Sleigh bells. Getting louder.');
+    cam.to([0, 3.4, 12.5], [-dir * 4, 1.4, -1.6]);
+    lookAt = V3(-dir * 40, 0, LANE_F);
+    grans.forEach(p => setTimeout(() => { if (p.s.state === 'chat') p.s.state = 'look'; }, Kit.rnd(300, 1400)));
+    SFX.sleighBells(4, .02);
+    setTimeout(() => SFX.sleighBells(5, .03), 400);
+    setTimeout(() => SFX.sleighBells(6, .045), 800);
+    await Kit.wait(900);
+
+    // a camera that tracks the reindeer and closes in on whoever it is about to meet
+    const track = vp => (d, hold) => {
+      lookAt = deer.g.position;
+      const k = hold ? 1 : clamp(1 - (d - 2) / 10, 0, 1);
+      const fx = lerp(clamp(deer.g.position.x, -LIM - 2, LIM + 2), vp.x, k);
+      cam.to([fx * .85, 3.7 - k * 1.5, 12.5 - k * 5.6 + vp.z * .5], [fx, 1.25 + k * .2, vp.z - 1.6 + k * 1.3], 3.4);
+    };
+
+    for (let i = 0; i < victims.length; i++) {
+      const v = victims[i], kind = kinds[i], tr = track(v.home);
+      if (i) { api.caption(Kit.pickOne(['Round it comes again.', 'It has turned round.', 'Back it comes.'])); }
+      let fired = false, swung = false;
+      await pass(v, kind, dir, d => {
+        const R = deer.run;
+        tr(d, fired && d > 3);
+        if (fired && d > R.lastD && d > 3.5) R.slow = false;   // past her: back to full speed
+        if (kind === 'leap' && !fired && d < 6.2) {
+          fired = true;
+          v.s.state = 'leap'; SFX.grannyYelp(1.15); SFX.whoosh(.5, .2);
+          api.caption(`${v.name} has not moved like that since 1974.`);
+          Kit.tween(1.05, t => { v.g.position.y = .05 + Math.sin(t * Math.PI) * 3.6; }).then(() => { v.g.position.y = .05; SFX.thud(.25); v.s.state = 'startle'; v.s.k = .7; });
+        }
+        if (kind === 'bag') {
+          if (!swung && d < 7.5) { swung = true; v.s.state = 'swing'; v.s.k = 0; }
+          if (!fired && d > R.lastD && R.lastD < 2.2) {
+            fired = true;
+            if (v.s.k < .85) v.s.k = .85;
+            SFX.handbagWhack(); SFX.bonk();
+            deer.jerk = 1; st.shake(.1, .85);
+            deer.head.getWorldPosition(_t);
+            Kit.puffs(st, { origin: _t.clone(), count: 9, texture: starTex, speed: 2.4, sizeMin: .15, sizeMax: .35, life: .9, gravity: .4, opacity: 1 });
+            api.caption(`${v.name} got a swing in.`);
+          }
+        }
+        if (kind === 'hat' && !fired && d > R.lastD && R.lastD < 1.8) {
+          fired = true;
+          const item = v.hat || v.wig, wasHat = !!v.hat;
+          deer.antlers.attach(item);
+          snagged.push(item);
+          const from = item.position.clone(), rot = item.rotation.clone();
+          const to = V3(wasHat ? .3 : -.25, wasHat ? -.6 : -.5, .05);     // the item's origin is its owner's hips: this lands it on a tine
+          Kit.tween(.3, t => { item.position.lerpVectors(from, to, t); item.rotation.set(lerp(rot.x, .5, t), lerp(rot.y, 2, t), lerp(rot.z, .4, t)); }, 'outQuad');
+          if (wasHat) v.hat = null; else v.wig = null;
+          v.s.state = 'dizzy'; v.s.k = 0;
+          SFX.grannyYelp(1.3); SFX.whoosh(.35, .15);
+          api.caption(wasHat ? `It has ${v.name}'s hat now.` : `It has ${v.name}'s hair now. That was a wig.`);
+        }
+      });
+      api.caption(null);
+      dir = -dir;
+    }
+
+    // and this time it does not swerve
+    api.caption(victims.length ? 'It has picked a line. It is sticking to it.' : 'It has picked a line.');
+    let hit = false, landed;
+    const tr = track(target.home);
+    pass(target, 'hit', dir, d => {
+      if (!hit) tr(d);
+      if (!hit && d < .95) { hit = true; landed = launch(target, dir, lastLane, cam, api); }
+    }).then(() => { if (!hit) { hit = true; landed = launch(target, dir, lastLane, cam, api); } });   // a long frame skipped the contact
+    while (!landed) await Kit.wait(30);
+    await landed;
+    cam.stop();
+  }
+
+  async function launch(v, dir, lane, cam, api) {
+    api.caption(null);
+    v.s.state = 'fly';
+    if (v.stick) v.stick.visible = false;
+    SFX.thud(.7); SFX.bonk(); SFX.grannyYelp(1.4); SFX.whoosh(.9, .25);
+    st.shake(.28, .88);
+    if (deer.run) { deer.run.quiet = true; deer.run.slow = false; }
+    const from = v.g.position.clone();
+    const bankZ = lane > 0 ? BANK_F : BANK_B;
+    const land = V3(clamp(v.home.x + dir * 3.4, -LIM - 1, LIM + 1), BANK_TOP + .28, bankZ);
+    const yaw0 = v.g.rotation.y, yaw1 = dir * Math.PI / 2;
+    const mid = from.clone().lerp(land, .5);
+    cam.to([mid.x * .9, 4.2, Math.max(mid.z, 0) + 9], [mid.x, 1.8, mid.z], 3);
+    // clear the sky: everyone else's label is out of it now
+    grans.forEach(p => { if (p !== v) p.label.retire(.4); });
+    await Kit.tween(1.15, t => {
+      v.g.position.lerpVectors(from, land, t);
+      v.g.position.y += Math.sin(t * Math.PI) * 4.4;
+      v.hips.rotation.x = (-1.35 - Math.PI * 2) * t;
+      v.hips.position.y = -.55 * t;
+      v.g.rotation.y = lerp(yaw0, yaw1, t);
+    });
+
+    /* ★ FLUMP ★ */
+    v.g.position.copy(land); v.g.rotation.y = yaw1;
+    v.mode = 'knocked'; v.s.state = 'down';
+    SFX.snowThump(.7);
+    st.shake(.15, .85);
+    Kit.burst(st, { origin: land.clone().add(V3(0, .1, 0)), count: 46, material: snowBurstMat, size: .14, speed: 5, gravity: -12, life: 1.4, floor: .05 });
+    Kit.puffs(st, { origin: land.clone(), count: 14, color: 0xf4f8ff, additive: false, speed: 2.5, sizeMin: .5, sizeMax: 1.2, life: 1.4, gravity: .2, opacity: .85 });
+    // hoofprints up the front of the cardigan
+    [[-.08, .86, 0], [.09, 1.08, .3], [-.06, 1.28, -.2]].forEach(([x, y, r]) => {
+      [-1, 1].forEach(sx => {
+        const m = new THREE.Mesh(PRINT, printMat);
+        m.position.set(x + sx * .04, y, .255); m.rotation.set(Math.PI / 2, 0, r); m.scale.set(1.1, 1, 1.8);
+        v.hips.add(m);
+      });
+    });
+    v.label.visible = true;
+    v.label.highlight(0xffd23f, 1.2);
+    v.label.position.set(0, .95, -.75);                 // over her chest, not her feet
+    v.label.material.depthTest = false; v.label.renderOrder = 30;
+    const chest = v.hips.localToWorld(V3(0, 1.0, 0));
+    cam.to([chest.x, chest.y + 2.4, chest.z + 3.4], [chest.x, chest.y - .1, chest.z], 2.6);
+    setTimeout(() => {
+      SFX.gasp(1.4);
+      grans.forEach(p => { if (p !== v && p.mode === 'pose') { p.s.state = 'gasp'; p.s.until = tt + Kit.rnd(1.6, 2.3); } });
+    }, 250);
+    await Kit.wait(1000);
+    lookAt = null;
+    v.thumb.visible = true; v.thumbs = .01;
+    SFX.grannyYelp(.75);
+    api.caption('A thumbs up from the snowbank.');
+    cam.to([chest.x + .3, chest.y + 2.2, chest.z + 2.9], [chest.x, chest.y + .05, chest.z - .1], 2);
+    await Kit.wait(1100);
+  }
+
+  Picker.init({
+    key: 'reindeer-crossing',
+    kicker: 'Run over',
+    stinger: () => {
+      SFX.sleighBells(8, .07);
+      [659.25, 783.99, 880, 1046.5, 1318.5].forEach((f, i) => SFX.tone({ at: .1 + i * .11, freq: f, dur: .35, type: 'triangle', gain: .09 }));
+    },
+    tagline: 'The Christmas party is over. The grandmas are walking home down the middle of the road, as is their right.',
+    goLabel: 'Ring the sleigh bells',
+    againLabel: 'Dust her off and go again',
+    verdict: n => `Hoofprints on the cardigan, but in good spirits. ${n} goes first.`,
+    prewarm: [printMat, snowBurstMat, new THREE.SpriteMaterial({ map: starTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })],
+    run,
+    reset: resetScene
+  });
+})();
+</script>
+</body>
+</html>

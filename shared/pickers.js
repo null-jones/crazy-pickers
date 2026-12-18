@@ -34,5 +34,9 @@ window.PICKERS = [
   { key: 'sheep-counting',  emoji: '🐑', accent: '#b8a4ff', accent2: '#ffe08a', title: 'Counting Sheep',
     blurb: 'An insomniac counts the team over a fence. One of them does not clear it.' },
   { key: 'lightning-golf',  emoji: '⛳', accent: '#9fd0ff', accent2: '#ffe14a', title: 'Lightning Golf',
-    blurb: 'A birdie on the 18th, in a thunderstorm, with everyone holding a metal stick in the air.' }
+    blurb: 'A birdie on the 18th, in a thunderstorm, with everyone holding a metal stick in the air.' },
+  { key: 'turkey-fryer',    emoji: '🦃', accent: '#ff8a2a', accent2: '#ffd24a', title: 'Turkey Fryer',
+    blurb: 'Dad, a deep fryer, and one turkey per person. One of them is still frozen.' },
+  { key: 'reindeer-crossing', emoji: '🦌', accent: '#e8414a', accent2: '#7fe0a0', title: 'Reindeer Crossing',
+    blurb: 'The grandmas are walking home from the Christmas party. A reindeer is not looking where it is going.' }
 ];
