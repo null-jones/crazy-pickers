@@ -712,6 +712,55 @@ window.SFX = (function () {
       });
     },
 
+    /* ---- turkey fryer ---- */
+    fry(dur = 2, gain = 1) {                   // hot oil: a hiss bed plus a crackle of pops
+      noise({ dur, freq: 4200, type: 'highpass', gain: .09 * gain, attack: .05 });
+      noise({ dur, freq: 1800, type: 'bandpass', Q: .9, gain: .06 * gain, attack: .1 });
+      for (let i = 0; i < dur * 26; i++)
+        noise({ at: Math.random() * dur, dur: .012 + Math.random() * .02, freq: 2500 + Math.random() * 4000, type: 'bandpass', Q: 3, gain: (.05 + Math.random() * .1) * gain });
+    },
+    boilOver(dur = 1.6) {                      // a frantic, rising gurgle
+      for (let i = 0; i < dur * 22; i++) {
+        const at = Math.random() * dur, f = 180 + at / dur * 500 + Math.random() * 200;
+        tone({ at, freq: f, to: f * 1.8, dur: .06, type: 'sine', gain: .08 + at / dur * .08 });
+      }
+      noise({ dur, freq: 700, to: 2400, type: 'bandpass', Q: 1, gain: .12, attack: .3 });
+    },
+    whumph(gain = 1) {                         // oil fireball: a deep suck, then a roaring bloom
+      noise({ dur: .18, freq: 300, to: 900, type: 'bandpass', Q: 1, gain: .2 * gain, attack: .1 });
+      tone({ at: .16, freq: 90, to: 28, dur: 1.4, type: 'sine', gain: .7 * gain });
+      noise({ at: .16, dur: 2.6, freq: 900, to: 120, type: 'lowpass', Q: .5, gain: .75 * gain, attack: .02 });
+      noise({ at: .18, dur: 1.2, freq: 3000, to: 600, type: 'bandpass', Q: .6, gain: .3 * gain });
+    },
+
+    /* ---- reindeer ---- */
+    sleighBells(n = 5, gain = .06) {           // one shake of harness bells
+      for (let i = 0; i < n; i++) {
+        const at = Math.random() * .09, f = 2600 + Math.random() * 2200;
+        tone({ at, freq: f, to: f * .995, dur: .16 + Math.random() * .14, type: 'triangle', gain });
+        tone({ at, freq: f * 2.76, dur: .07, type: 'sine', gain: gain * .45 });
+      }
+      noise({ dur: .08, freq: 7000, type: 'highpass', gain: gain * .6 });
+    },
+    hoof(gain = .3) {                          // one hoof into packed snow
+      noise({ dur: .09, freq: 420, to: 120, type: 'lowpass', gain, attack: .003 });
+      tone({ freq: 110, to: 60, dur: .08, type: 'sine', gain: gain * .5 });
+    },
+    handbagWhack() {                           // leather, then the clasp rattling
+      noise({ dur: .12, freq: 1400, to: 300, type: 'bandpass', Q: .8, gain: .45, attack: .002 });
+      tone({ freq: 210, to: 90, dur: .16, type: 'sine', gain: .35 });
+      [0, .05, .11].forEach(at => tone({ at: .03 + at, freq: 2400 + Math.random() * 600, dur: .06, type: 'triangle', gain: .05 }));
+    },
+    grannyYelp(pitch = 1) {                    // "ooh!"
+      tone({ freq: 520 * pitch, to: 900 * pitch, dur: .16, type: 'sawtooth', gain: .1, filter: 'bandpass', filterFreq: 1100, Q: 3 });
+      tone({ at: .14, freq: 900 * pitch, to: 430 * pitch, dur: .38, type: 'sawtooth', gain: .1, filter: 'bandpass', filterFreq: 1000, Q: 3 });
+    },
+    snowThump(gain = .6) {                     // a body into a snowbank
+      noise({ dur: .5, freq: 900, to: 80, type: 'lowpass', gain, attack: .004 });
+      noise({ at: .02, dur: .35, freq: 3500, to: 900, type: 'bandpass', Q: .7, gain: gain * .25 });
+      tone({ freq: 90, to: 40, dur: .3, type: 'sine', gain: gain * .6 });
+    },
+
     sadTrombone() {
       const seq = [[311.13, 0], [293.66, 0.22], [277.18, 0.44], [261.63, 0.66]];
       seq.forEach(([f, at]) => tone({ at, freq: f, to: f * 0.97, dur: at === 0.66 ? 0.9 : 0.24, type: 'sawtooth', gain: 0.13, filter: 'lowpass', filterFreq: 900 }));

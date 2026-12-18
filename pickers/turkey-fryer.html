@@ -1,0 +1,580 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Turkey Fryer — Crazy Pickers</title>
+<meta name="description" content="Dad, a deep fryer, and one turkey per person. One of them is still frozen. One of nineteen unhinged 3D standup name pickers.">
+<link rel="canonical" href="https://elliej.dev/crazy-pickers/pickers/turkey-fryer.html">
+<meta name="theme-color" content="#05060c">
+<link rel="icon" type="image/png" sizes="192x192" href="../assets/favicon.png">
+<link rel="apple-touch-icon" href="../assets/favicon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Crazy Pickers">
+<meta property="og:title" content="Turkey Fryer — Crazy Pickers">
+<meta property="og:description" content="Dad, a deep fryer, and one turkey per person. One of them is still frozen. One of nineteen unhinged 3D standup name pickers.">
+<meta property="og:url" content="https://elliej.dev/crazy-pickers/pickers/turkey-fryer.html">
+<meta property="og:image" content="https://elliej.dev/crazy-pickers/assets/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Crazy Pickers: a chaotic sticker collage of a crashing car, a cat coughing up a hairball, a toilet, a batter and a zombie, with the words WHO GOES FIRST?!">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Turkey Fryer — Crazy Pickers">
+<meta name="twitter:description" content="Dad, a deep fryer, and one turkey per person. One of them is still frozen. One of nineteen unhinged 3D standup name pickers.">
+<meta name="twitter:image" content="https://elliej.dev/crazy-pickers/assets/og.png">
+<link rel="stylesheet" href="../shared/base.css">
+</head>
+<body>
+<div class="boot" role="status" aria-live="polite"><div class="spin"></div><p class="t">Turkey Fryer</p><p class="s">Warming up the chaos</p><p class="err">Still loading. If this sticks, reload the page.</p></div>
+<script src="../vendor/three.global.js"></script>
+<script src="../shared/sfx.js"></script>
+<script src="../shared/roster.js"></script>
+<script src="../shared/pickers.js"></script>
+<script src="../shared/three-kit.js"></script>
+<script src="../shared/people.js"></script>
+<script src="../shared/app.js"></script>
+<script>
+(function () {
+  const THREE = window.THREE;
+  const st = Kit.stage({ fov: 50, exposure: 1.25, far: 400 });
+  const S = st.scene;
+  const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
+  const std = (color, roughness = .8, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness }, extra || {}));
+
+  /* ---------- a back garden on Christmas Eve ---------- */
+  const sky = Kit.gradientSky([[0, '#060a1e'], [.36, '#16224a'], [.49, '#3a4a7a'], [.52, '#c9d4ea'], [1, '#8f9ab4']]);
+  S.background = sky;
+  Kit.env(st, sky, .5);
+  S.fog = new THREE.Fog(0x1c2546, 30, 120);
+
+  S.add(new THREE.HemisphereLight(0x7a8ac0, 0x3a3a50, .75));
+  S.add(new THREE.AmbientLight(0xffffff, .12));
+  const moon = new THREE.DirectionalLight(0xb4c4ff, .9);
+  moon.position.set(-12, 22, 14); moon.target.position.set(0, 0, 0); S.add(moon.target);
+  moon.castShadow = true;
+  moon.shadow.mapSize.set(2048, 2048);
+  Object.assign(moon.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 5, far: 70 });
+  moon.shadow.bias = -0.0005;
+  S.add(moon);
+  const porch = new THREE.PointLight(0xffc27a, 16, 26, 1.4);
+  porch.position.set(1, 4.6, -1.6); S.add(porch);
+  // runtime lights exist from the start so nothing recompiles mid-run
+  const burnerLight = new THREE.PointLight(0x5a8aff, 2.5, 4, 2);
+  const fireLight = new THREE.PointLight(0xff7a24, 0, 40, 1.6);
+  S.add(burnerLight, fireLight);
+
+  const ground = new THREE.Mesh(new THREE.CircleGeometry(120, 48), std(0xdfe6f4, 1));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; S.add(ground);
+  const patio = new THREE.Mesh(new THREE.PlaneGeometry(16, 5.5), std(0x8a8d96, .95));
+  patio.rotation.x = -Math.PI / 2; patio.position.set(1, .01, -1.2); patio.receiveShadow = true; S.add(patio);
+  const snowMat = std(0xf2f6ff, 1, { flatShading: true });
+  const LUMP = new THREE.IcosahedronGeometry(1, 1);
+  [[-9, 3, 2.2], [9.5, 2, 1.8], [-6, 6, 1.4], [7, 6.5, 1.6], [12, -2, 2.4], [-13, -1, 2.6]].forEach(([x, z, r]) => {
+    const l = new THREE.Mesh(LUMP, snowMat); l.scale.set(r, r * .35, r * .8); l.position.set(x, 0, z); l.receiveShadow = true; S.add(l);
+  });
+
+  // the house: brick wall, lit windows, a door, fairy lights along the gutter
+  const wall = Kit.box(34, 6, .4, 0x6e3a2e, { roughness: .95 }); wall.position.set(0, 3, -4.6); S.add(wall);
+  const gutter = Kit.box(34, .2, .5, 0x2a2d36); gutter.position.set(0, 6.05, -4.35); S.add(gutter);
+  const roof = Kit.box(34, .5, 3, 0xeef2fa, { roughness: 1 }); roof.position.set(0, 6.4, -5.6); roof.rotation.x = .35; S.add(roof);
+  const winMat = std(0xffd890, .4, { emissive: 0xffb860, emissiveIntensity: 1.1 });
+  [-8, -3.6, 5.6, 10].forEach(x => {
+    const w = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 1.7), winMat); w.position.set(x, 3.1, -4.38); S.add(w);
+    const sill = Kit.box(2.5, .12, .3, 0xeeeeee); sill.position.set(x, 2.2, -4.3); S.add(sill);
+    const bar = Kit.box(.08, 1.7, .05, 0xeeeeee); bar.position.set(x, 3.1, -4.36); S.add(bar);
+  });
+  const door = Kit.box(1.3, 2.5, .1, 0x2d5a3a); door.position.set(1, 1.25, -4.38); S.add(door);
+  const wreath = new THREE.Mesh(new THREE.TorusGeometry(.28, .09, 8, 18), std(0x1f5a30, .9)); wreath.position.set(1, 1.9, -4.3); S.add(wreath);
+  const bow = Kit.ball(.08, 0xc8202a, 8); bow.position.set(1, 1.64, -4.26); S.add(bow);
+
+  const BULB = new THREE.SphereGeometry(.09, 8, 6);
+  const BULB_COLS = [0xff3a3a, 0x3aff6a, 0xffd23a, 0x3a9aff, 0xff7af0];
+  const lights = new THREE.InstancedMesh(BULB, new THREE.MeshBasicMaterial({ color: 0xffffff }), 70);
+  {
+    const d = new THREE.Object3D(), c = new THREE.Color();
+    for (let i = 0; i < 70; i++) {
+      const x = -16.5 + i * .48;
+      d.position.set(x, 5.85 - Math.abs(Math.sin(i * .45)) * .35, -4.25); d.updateMatrix();
+      lights.setMatrixAt(i, d.matrix); lights.setColorAt(i, c.set(BULB_COLS[i % 5]));
+    }
+    S.add(lights);
+  }
+
+  // a Christmas tree and a garden gnome with no idea what is coming
+  const treeG = new THREE.Group();
+  const needle = std(0x1f5a34, .9, { flatShading: true });
+  [[0, 1.4, 1.5, 1.8], [0, 2.6, 1.15, 1.5], [0, 3.6, .8, 1.2]].forEach(([x, y, r, h]) => {
+    const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 9), needle); c.position.set(x, y, 0); c.castShadow = true; treeG.add(c);
+  });
+  const trunk = Kit.cyl(.16, .2, .6, 0x5a3a24, 8); trunk.position.y = .3; treeG.add(trunk);
+  const star = Kit.ball(.18, 0xffe27a, 8, { emissive: 0xffd040, emissiveIntensity: 2 }); star.position.y = 4.3; treeG.add(star);
+  for (let i = 0; i < 14; i++) {
+    const a = i * 2.4, y = .9 + (i / 14) * 2.6, r = 1.3 - (i / 14) * .9;
+    const o = Kit.ball(.08, BULB_COLS[i % 5], 8, { emissive: BULB_COLS[i % 5], emissiveIntensity: 1.2 });
+    o.position.set(Math.cos(a) * r, y, Math.sin(a) * r); treeG.add(o);
+  }
+  S.add(treeG);
+
+  const gnome = new THREE.Group();
+  { const b = Kit.cyl(.14, .2, .38, 0x2a6ad0, 8); b.position.y = .19; gnome.add(b);
+    const f = Kit.ball(.12, 0xf0c8a0, 8); f.position.y = .46; gnome.add(f);
+    const beard = Kit.ball(.1, 0xf4f4f4, 8); beard.scale.set(1, 1.2, .7); beard.position.set(0, .38, .07); gnome.add(beard);
+    const hat = new THREE.Mesh(new THREE.ConeGeometry(.13, .36, 8), std(0xd0282e, .7)); hat.position.y = .7; hat.castShadow = true; gnome.add(hat); }
+  S.add(gnome);
+
+  // falling snow
+  const SNOW_N = 700;
+  const snowGeo = new THREE.BufferGeometry(), snowPos = new Float32Array(SNOW_N * 3);
+  for (let i = 0; i < SNOW_N; i++) { snowPos[i * 3] = Kit.rnd(-18, 18); snowPos[i * 3 + 1] = Kit.rnd(0, 16); snowPos[i * 3 + 2] = Kit.rnd(-5, 14); }
+  snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+  const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ size: .09, map: Kit.softSprite(), transparent: true, depthWrite: false, color: 0xffffff, opacity: .85 }));
+  snow.frustumCulled = false; S.add(snow);
+
+  /* ---------- the fryer ---------- */
+  const P = V3(4.4, 0, 1.2);                // pot centre on the ground
+  const RIM = 1.35, OIL_Y = 1.08;
+  const steel = std(0xb8bec8, .32, { metalness: .85 });
+  const fryer = new THREE.Group(); fryer.position.copy(P); S.add(fryer);
+  { const ring = new THREE.Mesh(new THREE.TorusGeometry(.5, .04, 6, 20), std(0x22252c, .5, { metalness: .6 }));
+    ring.rotation.x = Math.PI / 2; ring.position.y = .48; fryer.add(ring);
+    [0, 2.09, 4.19].forEach(a => { const l = Kit.cyl(.03, .03, .5, 0x22252c, 6, { metalness: .6 }); l.position.set(Math.cos(a) * .5, .24, Math.sin(a) * .5); l.rotation.z = Math.cos(a) * .15; l.rotation.x = -Math.sin(a) * .15; fryer.add(l); });
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(.55, .5, .86, 24, 1, true), steel);
+    pot.material.side = THREE.DoubleSide; pot.position.y = .92; pot.castShadow = true; fryer.add(pot);
+    const base = new THREE.Mesh(new THREE.CircleGeometry(.5, 24), steel); base.rotation.x = Math.PI / 2; base.position.y = .5; fryer.add(base);
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(.55, .025, 6, 24), steel); lip.rotation.x = Math.PI / 2; lip.position.y = RIM; fryer.add(lip);
+    const tank = Kit.cyl(.26, .26, .9, 0xeeeeee, 14, { roughness: .4 }); tank.position.set(1.1, .45, -.2); fryer.add(tank);
+    const cap = Kit.cyl(.08, .1, .14, 0x888c94, 8, { metalness: .7 }); cap.position.set(1.1, .97, -.2); fryer.add(cap);
+    const hose = Kit.cyl(.025, .025, 1, 0x1a1a1e, 6); hose.position.set(.7, .3, -.1); hose.rotation.z = 1.2; fryer.add(hose); }
+  const oil = new THREE.Mesh(new THREE.CircleGeometry(.52, 24), std(0xd0901e, .15, { metalness: .2, emissive: 0x5a3200, emissiveIntensity: .5 }));
+  oil.rotation.x = -Math.PI / 2; oil.position.y = OIL_Y; fryer.add(oil);
+  const flameMat = new THREE.MeshBasicMaterial({ color: 0x4a7aff, transparent: true, opacity: .85, blending: THREE.AdditiveBlending, depthWrite: false });
+  const flames = [];
+  for (let i = 0; i < 8; i++) {
+    const a = i / 8 * Math.PI * 2;
+    const f = new THREE.Mesh(new THREE.ConeGeometry(.05, .2, 6), flameMat);
+    f.position.set(Math.cos(a) * .22, .36, Math.sin(a) * .22); fryer.add(f); flames.push(f);
+  }
+  burnerLight.position.set(P.x, .4, P.z);
+  fireLight.position.set(P.x, 3, P.z + .5);
+  // the boil-over: foam that climbs out of the pot and a sheet of oil down its side
+  const foamMat = std(0xf3e2b0, .6, { emissive: 0x5a3a00, emissiveIntensity: .3 });
+  const foam = new THREE.Mesh(new THREE.SphereGeometry(.56, 18, 10), foamMat);
+  foam.scale.set(1, .05, 1); foam.position.y = OIL_Y; foam.visible = false; fryer.add(foam);
+  const spill = new THREE.Mesh(new THREE.CylinderGeometry(.59, .56, 1, 24, 1, true), std(0xd0901e, .2, { transparent: true, opacity: .85, side: THREE.DoubleSide, emissive: 0x6a3a00, emissiveIntensity: .6 }));
+  spill.visible = false; fryer.add(spill);
+  const rod = Kit.cyl(.022, .022, 1, 0x9aa0aa, 6, { metalness: .8, roughness: .3 }); rod.visible = false; S.add(rod);
+  const _up = V3(0, 1, 0);
+  function setSeg(mesh, a, b) {
+    const d = b.clone().sub(a), len = d.length();
+    mesh.position.copy(a).addScaledVector(d, .5);
+    mesh.scale.set(1, Math.max(.001, len), 1);
+    mesh.quaternion.setFromUnitVectors(_up, d.normalize());
+  }
+
+  /* ---------- Dad ---------- */
+  const DAD_HOME = V3(P.x, .04, P.z - 1.05);
+  const dad = People.make({ x: DAD_HOME.x, y: DAD_HOME.y, z: DAD_HOME.z, facing: 0, shirt: 0x2e6a42, legs: 0x2b3350, skin: 0xf0c8a0, hair: 0x6b4423, scale: 1.06 });
+  S.add(dad.g);
+  const apron = Kit.box(.4, .52, .03, 0xf2f2ee, { roughness: .9 }); apron.position.set(0, .95, .24); dad.hips.add(apron);
+  const hat = new THREE.Group();
+  { const cone = new THREE.Mesh(new THREE.ConeGeometry(.19, .42, 12), std(0xd0222c, .8)); cone.position.set(0, .22, -.04); cone.rotation.x = -.35; hat.add(cone);
+    const brim = new THREE.Mesh(new THREE.TorusGeometry(.17, .055, 8, 16), std(0xffffff, 1)); brim.rotation.x = Math.PI / 2; hat.add(brim);
+    const pom = Kit.ball(.06, 0xffffff, 8, { roughness: 1 }); pom.position.set(0, .38, -.18); hat.add(pom); }
+  hat.position.set(0, 1.6, 0); dad.hips.add(hat);
+  const dadSkin0 = dad.mats.skin.map(m => m.color.getHex()), dadShirt0 = dad.mats.shirt.map(m => m.color.getHex());
+  const dadHand = i => dad.arms[i].children[1];
+  dad.carry = null;     // the turkey in his hands
+  dad.pose = null;      // 'hold' | 'lower' over the People animation
+
+  /* ---------- turkeys ---------- */
+  const RAW = 0xf0c8ae, ICE = 0xb8dcff, GOLD = 0xc0702a, CHAR = 0x1c130e;
+  const SPH = new THREE.SphereGeometry(1, 14, 10), DRUM = new THREE.CylinderGeometry(.055, .085, .32, 8), FRILL = new THREE.CylinderGeometry(.04, .03, .06, 8), ICICLE = new THREE.ConeGeometry(.025, .14, 5);
+  const frillMat = std(0xffffff, .9), iceMat = std(0xe8f6ff, .1, { transparent: true, opacity: .8, emissive: 0x6aa8e0, emissiveIntensity: .4 });
+  function mk(geo, mat, parent, p, s) { const x = new THREE.Mesh(geo, mat); x.position.set(p[0], p[1], p[2]); if (s) x.scale.set(s[0], s[1], s[2]); x.castShadow = true; parent.add(x); return x; }
+  function makeTurkey(name) {
+    const g = new THREE.Group();
+    const mat = std(RAW, .5, { emissive: 0x000000 });
+    const body = new THREE.Group(); g.add(body);
+    mk(SPH, mat, body, [0, .26, 0], [.36, .26, .31]);
+    mk(SPH, mat, body, [0, .3, .12], [.27, .21, .22]);
+    [-1, 1].forEach(sx => {
+      const d = mk(DRUM, mat, body, [sx * .17, .38, -.2]); d.rotation.set(-.95, 0, sx * -.3);
+      const k = mk(SPH, mat, body, [sx * .22, .5, -.34], [.06, .06, .06]);
+      const f = mk(FRILL, frillMat, body, [sx * .24, .55, -.38]); f.rotation.set(-.95, 0, sx * -.3);
+      mk(SPH, mat, body, [sx * .32, .26, .04], [.09, .12, .17]);
+    });
+    const ice = new THREE.Group(); ice.visible = false; body.add(ice);
+    for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; const c = mk(ICICLE, iceMat, ice, [Math.cos(a) * .3, .1, Math.sin(a) * .26]); c.rotation.x = Math.PI; }
+    S.add(g);
+    return { name, g, body, mat, ice, label: null, home: null };
+  }
+
+  let turkeys = [], table = null, platter = null, tableLeft = -4;
+  const TABLE_Z = -1.25, TABLE_Y = .78, SP = .95;
+  function lay() {
+    turkeys.forEach(t => { t.label && t.label.dispose(); S.remove(t.g); });
+    if (table) S.remove(table);
+    turkeys = [];
+    const names = Roster.all(), n = names.length;
+    const perRow = n <= 9 ? n : Math.ceil(n / 2), rows = n <= 9 ? 1 : 2;
+    const len = perRow * SP + .8 + (rows > 1 ? SP / 2 : 0), right = 3.05, cx = right - len / 2;
+    tableLeft = right - len;
+    table = new THREE.Group();
+    const top = Kit.box(len, .08, 1.7, 0xb3262e, { roughness: .9 }); top.position.set(cx, TABLE_Y - .04, TABLE_Z); table.add(top);
+    const cloth = Kit.box(len + .04, .3, 1.74, 0xf4f0ea, { roughness: 1 }); cloth.position.set(cx, TABLE_Y - .22, TABLE_Z); table.add(cloth);
+    [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => { const l = Kit.box(.08, TABLE_Y - .08, .08, 0x5a3a24); l.position.set(cx + sx * (len / 2 - .15), (TABLE_Y - .08) / 2, TABLE_Z + sz * .7); table.add(l); });
+    S.add(table);
+    treeG.position.set(tableLeft - 2.2, 0, -2.6);
+    names.forEach((name, i) => {
+      const row = rows > 1 && i >= perRow ? 1 : 0, j = row ? i - perRow : i;
+      const x = tableLeft + .4 + SP / 2 + j * SP + (row ? SP / 2 : 0);
+      const t = makeTurkey(name);
+      t.home = V3(x, TABLE_Y, TABLE_Z + (rows > 1 ? (row ? -.4 : .4) : 0));
+      t.g.position.copy(t.home);
+      t.g.rotation.y = Kit.rnd(-.25, .25);
+      t.label = Kit.label(st, name, { height: .42, minScreen: .026 });
+      t.label.position.y = .95 + (i % 2) * .45 + row * .2;
+      t.g.add(t.label);
+      turkeys.push(t);
+    });
+  }
+  // a second little table beside the pot for the finished birds
+  platter = new THREE.Group();
+  { const t = Kit.box(1.4, .07, .9, 0xeeeeee, { roughness: .6 }); t.position.y = TABLE_Y - .04; platter.add(t);
+    [[-1, -1], [-1, 1], [1, -1], [1, 1]].forEach(([sx, sz]) => { const l = Kit.cyl(.03, .03, TABLE_Y - .08, 0x22252c, 6, { metalness: .6 }); l.position.set(sx * .6, (TABLE_Y - .08) / 2, sz * .38); platter.add(l); });
+    platter.position.set(P.x + 1.75, 0, P.z - .5); S.add(platter); }
+  const PLATTER_SPOTS = [V3(P.x + 1.45, TABLE_Y, P.z - .5), V3(P.x + 2.05, TABLE_Y, P.z - .5)];
+
+  /* ---------- animation ---------- */
+  let tt = 0, idling = true, frying = 0, potFire = 0, smoking = null, emberT = 0, fryT = 0, lightT = 0;
+  const _a = V3(0, 0, 0), _b = V3(0, 0, 0), _c = V3(0, 0, 0);
+  function forward(p) { return V3(Math.sin(p.g.rotation.y), 0, Math.cos(p.g.rotation.y)); }
+  function dadTick(dt) {
+    People.animate(dad, tt, dt);
+    const A = dad.arms;
+    if (dad.pose === 'hold') { A[0].rotation.set(-1.2, 0, .2); A[1].rotation.set(-1.2, 0, -.2); }
+    else if (dad.pose === 'lower') { A[0].rotation.set(-1.75, 0, .12); A[1].rotation.set(-1.75, 0, -.12); dad.hips.rotation.x = .1; }
+    if (dad.carry && dad.pose === 'hold') {
+      const f = forward(dad);
+      dad.carry.g.position.copy(dad.g.position).addScaledVector(f, .62).setY(dad.g.position.y + .78);
+      dad.carry.g.rotation.y = dad.g.rotation.y;
+    }
+    if (rod.visible && dad.carry) {
+      dadHand(0).getWorldPosition(_a); dadHand(1).getWorldPosition(_b);
+      _a.lerp(_b, .5);
+      _c.copy(dad.carry.g.position).setY(dad.carry.g.position.y + .55);
+      setSeg(rod, _a, _c);
+    }
+  }
+  st.add(dt => {
+    tt += dt;
+    dadTick(dt);
+    // burner and oil
+    flames.forEach((f, i) => { f.scale.y = .8 + Math.sin(tt * 30 + i * 2) * .25 + Math.random() * .2; });
+    burnerLight.intensity = 2.2 + Math.sin(tt * 25) * .4;
+    oil.material.emissiveIntensity = .5 + frying * .4 + Math.sin(tt * 9) * .05;
+    if (frying > 0) {
+      fryT -= dt;
+      if (fryT <= 0) {
+        fryT = .09;
+        const y = fryer.position.y + oil.position.y;
+        Kit.puffs(st, { origin: V3(P.x + Kit.rnd(-.3, .3), y + .05, P.z + Kit.rnd(-.3, .3)), count: 2, color: 0xfff2d0, additive: false, opacity: .35 * frying, speed: 1.2, dir: V3(0, 1, 0), sizeMin: .3, sizeMax: .6, life: 1.2, gravity: 1, jitter: .15 });
+      }
+    }
+    if (potFire > 0) {
+      emberT -= dt;
+      fireLight.intensity = potFire * (14 + Math.sin(tt * 17) * 4 + Math.random() * 4);
+      if (emberT <= 0) {
+        emberT = .08;
+        Kit.puffs(st, { origin: V3(P.x, RIM + .2, P.z), count: 3, color: 0xff7a20, speed: 2.4, dir: V3(0, 1, 0), spread: .35, sizeMin: .5, sizeMax: 1.1, life: .7, gravity: 2, jitter: .25, opacity: .9 * potFire });
+        if (Math.random() < .5) Kit.puffs(st, { origin: V3(P.x, RIM + 1, P.z), count: 1, color: 0x2a2622, additive: false, speed: 1.6, dir: V3(0, 1, 0), sizeMin: .9, sizeMax: 1.6, life: 2.4, gravity: .8, opacity: .5 * potFire });
+      }
+    }
+    if (smoking) {
+      smoking.t -= dt;
+      if (smoking.t <= 0) {
+        smoking.t = .22;
+        const p = smoking.turkey.g.getWorldPosition(_a);
+        Kit.puffs(st, { origin: V3(p.x, p.y + .45, p.z), count: 1, color: 0x55504a, additive: false, speed: .8, dir: V3(0, 1, 0), sizeMin: .25, sizeMax: .5, life: 1.8, gravity: .6, opacity: .55 });
+      }
+    }
+    // fairy lights twinkle
+    lightT -= dt;
+    if (lightT <= 0) {
+      lightT = .25;
+      const c = new THREE.Color();
+      for (let i = 0; i < 70; i++) {
+        const on = Math.sin(tt * 2 + i * 1.7) > -.4;
+        lights.setColorAt(i, c.set(BULB_COLS[i % 5]).multiplyScalar(on ? 1 : .25));
+      }
+      lights.instanceColor.needsUpdate = true;
+    }
+    // snow
+    const sp = snow.geometry.attributes.position;
+    for (let i = 0; i < SNOW_N; i++) {
+      let y = sp.array[i * 3 + 1] - dt * (.6 + (i % 7) * .08);
+      if (y < 0) y += 16;
+      sp.array[i * 3 + 1] = y;
+      sp.array[i * 3] += Math.sin(tt * .8 + i) * dt * .15;
+    }
+    sp.needsUpdate = true;
+    if (idling) {
+      const cx = (tableLeft + P.x + 2) / 2;
+      st.look([cx + Math.sin(tt * .12) * 2.5, 4, 11 + Math.cos(tt * .12) * .8], [cx, 1.1, -.6]);
+    }
+    return true;
+  });
+
+  function resetDad() {
+    People.reset(dad);
+    dad.g.position.copy(DAD_HOME); dad.home.copy(DAD_HOME);
+    dad.facing = 0; dad.g.rotation.y = 0;
+    dad.mode = 'idle'; dad.pose = null; dad.carry = null;
+    dad.mats.skin.forEach((m, i) => m.color.setHex(dadSkin0[i]));
+    dad.mats.shirt.forEach((m, i) => m.color.setHex(dadShirt0[i]));
+    if (hat.parent !== dad.hips) dad.hips.add(hat);
+    hat.position.set(0, 1.6, 0); hat.rotation.set(0, 0, 0);
+  }
+  let dirty = false;
+  function resetScene() {
+    Kit.clearTweens();
+    frying = 0; potFire = 0; smoking = null; fireLight.intensity = 0;
+    oil.position.y = OIL_Y; foam.visible = false; spill.visible = false; rod.visible = false;
+    gnome.position.set(P.x - 1.3, 0, P.z + 1.4); gnome.rotation.set(0, .4, 0);
+    resetDad();
+    lay();
+    idling = true; dirty = false;
+  }
+  resetScene();
+
+  /* ---------- moves ---------- */
+  function face(dir) { const a = Math.atan2(dir.x, dir.z); dad.facing = a; dad.g.rotation.y = a; }
+  function walkTo(to, dur) {
+    const from = dad.g.position.clone();
+    face(to.clone().sub(from));
+    dad.mode = 'run'; dad.speed = .55;
+    return Kit.tween(dur, t => { dad.g.position.lerpVectors(from, to, t); }, 'inOutQuad').then(() => {
+      dad.mode = 'pose';
+      dad.legPivots.forEach(l => l.rotation.set(0, 0, 0));
+      dad.hips.position.y = 0; dad.hips.rotation.set(0, 0, 0);
+    });
+  }
+  async function fetchTurkey(t, k, atTable) {
+    const stand = V3(t.home.x, DAD_HOME.y, TABLE_Z + 1.12);
+    const d = Math.abs(dad.g.position.x - stand.x), walk = (.32 + d * .05) * k;
+    await walkTo(stand, walk);
+    face(V3(0, 0, -1));
+    dad.pose = 'hold'; dad.mode = 'pose';
+    dad.hips.rotation.x = .35;
+    await Kit.wait(120 * k);
+    dad.carry = t;
+    dad.hips.rotation.x = 0;
+    SFX.thud(.25);
+    if (atTable) { face(V3(0, 0, 1)); await atTable(); }
+    await walkTo(DAD_HOME.clone(), walk);
+    dad.pose = 'hold';
+    face(V3(0, 0, 1));
+    await Kit.wait(80);
+  }
+  // hold it over the pot on the hook, then lower it in
+  async function lower(t, dur, depth) {
+    dad.pose = 'lower';
+    rod.visible = true;
+    const from = t.g.position.clone(), over = V3(P.x, RIM + .35, P.z), into = V3(P.x, OIL_Y - depth, P.z);
+    await Kit.tween(.35, k => t.g.position.lerpVectors(from, over, k), 'outQuad');
+    await Kit.tween(dur, k => t.g.position.lerpVectors(over, into, k), 'inOutQuad');
+  }
+  async function raise(t, dur) {
+    const from = t.g.position.clone(), to = V3(P.x, RIM + .35, P.z);
+    await Kit.tween(dur, k => t.g.position.lerpVectors(from, to, k), 'inOutQuad');
+  }
+  function tint(t, col, dur, emissive = 0x000000, ei = 0) {
+    const a = t.mat.color.clone(), b = new THREE.Color(col), ea = t.mat.emissive.clone(), eb = new THREE.Color(emissive), e0 = t.mat.emissiveIntensity;
+    return Kit.tween(dur, k => { t.mat.color.lerpColors(a, b, k); t.mat.emissive.lerpColors(ea, eb, k); t.mat.emissiveIntensity = e0 + (ei - e0) * k; });
+  }
+  async function fryOne(t, k, spot, cam) {
+    await fetchTurkey(t, k);
+    cam && cam();
+    await lower(t, .4 * k, .55);
+    frying = 1;
+    SFX.fry(1.1 * k + .4, 1.1);
+    st.shake(.05, .9);
+    tint(t, GOLD, 1 * k);
+    await Kit.wait(1000 * k);
+    frying = .3;
+    await raise(t, .35 * k);
+    rod.visible = false;
+    frying = 0;
+    // onto the platter, a little proud of himself
+    dad.pose = null; dad.carry = null;
+    const from = t.g.position.clone();
+    face(V3(1, 0, .2));
+    await Kit.tween(.35 * k, q => { t.g.position.lerpVectors(from, spot, q); t.g.position.y += Math.sin(q * Math.PI) * .5; }, 'inOutQuad');
+    dad.mode = 'cheer';
+    SFX.ding(1200);
+    await Kit.wait(350 * k);
+    dad.mode = 'pose'; face(V3(0, 0, 1)); dad.mode = 'idle'; dad.facing = 0;
+  }
+
+  /* ---------- the run ---------- */
+  async function run(winner, api) {
+    if (dirty || turkeys.map(t => t.name).join('|') !== Roster.all().join('|')) resetScene();
+    dirty = true;
+    idling = false;
+    const cam = Kit.chase(st, { rate: 2.2 });
+    const target = turkeys.find(t => t.name === winner) || turkeys[0];
+    const others = turkeys.filter(t => t !== target);
+    const near = others.slice().sort(() => Math.random() - .5).slice(0, Math.min(2, others.length));
+
+    api.caption('Dad has watched one video about this.');
+    cam.to([P.x - 1.6, 2.4, P.z + 4.2], [P.x, 1.1, P.z]);
+    SFX.whoosh(.4); SFX.fry(1.2, .5);
+    await Kit.wait(1100);
+    api.caption(null);
+
+    for (let i = 0; i < near.length; i++) {
+      const k = i ? .6 : 1;
+      if (i === 0) {
+        cam.to([P.x - 3.2, 3, P.z + 5.2], [P.x - 1.4, 1, P.z - .6], 2);
+        await fryOne(near[i], k, PLATTER_SPOTS[i], () => { cam.to([P.x - 1.2, 2.5, P.z + 3.4], [P.x, 1.2, P.z], 2.5); api.caption('Into the oil.'); });
+      } else {
+        api.caption('Golden. He is getting cocky.');
+        cam.to([P.x - 2.6, 3.4, P.z + 6], [P.x - .6, 1, P.z - .2], 2);
+        await fryOne(near[i], k, PLATTER_SPOTS[i]);
+      }
+      api.caption(null);
+    }
+
+    // the one from the back of the freezer
+    api.caption('Next.');
+    cam.to([P.x - 3, 3, P.z + 6], [P.x - 1, 1, P.z - .6], 2);
+    await fetchTurkey(target, 1, async () => {
+      api.caption(null);
+      const tp = target.g.position;
+      cam.to([tp.x + .7, tp.y + 1.05, tp.z + 3.6], [tp.x, tp.y + .55, tp.z], 4);
+      await Kit.wait(350);
+      target.ice.visible = true;
+      target.ice.scale.setScalar(.01);
+      Kit.tween(.5, k => target.ice.scale.setScalar(Math.max(.01, k)), 'outBack');
+      tint(target, ICE, .6, 0x4a8ad8, .8);
+      SFX.glass();
+      [0, .12, .24].forEach((at, i) => SFX.tone({ at, freq: 2200 + i * 500, dur: .25, type: 'sine', gain: .07 }));
+      Kit.puffs(st, { origin: tp.clone().add(V3(0, .3, 0)), count: 10, color: 0xcfe8ff, speed: 1.2, sizeMin: .06, sizeMax: .16, life: .9, gravity: 0, jitter: .3 });
+      api.caption('This one is still frozen solid.');
+      await Kit.wait(1100);
+      SFX.groan(1.2);
+      api.caption('Dad has decided it will be fine.');
+      cam.to([P.x - 2, 2.4, P.z + 5.5], [P.x - .5, 1.2, P.z - .4], 2.2);
+      await Kit.wait(500);
+    });
+
+    // in it goes
+    cam.to([P.x - 1.8, 2.6, P.z + 7.4], [P.x, 1.9, P.z], 2.4);
+    await lower(target, .45, .4);
+    frying = 1;
+    SFX.fry(2.2, 1.6); SFX.boilOver(1.7);
+    foam.visible = true; foam.scale.set(1, .05, 1);
+    st.shake(.08, .97);
+    await Kit.tween(1.1, k => {
+      oil.position.y = OIL_Y + k * (RIM - OIL_Y + .02);
+      foam.position.y = oil.position.y;
+      foam.scale.set(1 + k * .12, .05 + k * .5, 1 + k * .12);
+      st.shake(.03 + k * .1, .95);
+    }, 'inQuad');
+    api.caption('Ah.');
+    spill.visible = true;
+    await Kit.tween(.45, k => { spill.scale.set(1, .02 + k * .82, 1); spill.position.y = RIM - (.02 + k * .82) / 2; }, 'inQuad');
+
+    /* ★ WHUMPH ★ */
+    api.caption(null);
+    SFX.whumph(1);
+    st.shake(.6, .9);
+    potFire = 1;
+    fireLight.intensity = 80;
+    Kit.tween(1.2, k => { fireLight.intensity = 80 * (1 - k) + 14 * k; }, 'outQuad');
+    const top = V3(P.x, RIM + .2, P.z);
+    Kit.puffs(st, { origin: top, count: 40, color: 0xff7a1e, speed: 7, dir: V3(0, 1, 0), spread: .7, sizeMin: 1.2, sizeMax: 3, life: 1.6, gravity: 3, drag: 1.6, jitter: .4 });
+    Kit.puffs(st, { origin: top, count: 22, color: 0xffd24a, speed: 5, dir: V3(0, 1, 0), spread: .5, sizeMin: .8, sizeMax: 2, life: 1.1, gravity: 3, drag: 1.4, jitter: .3 });
+    Kit.puffs(st, { origin: top.clone().add(V3(0, 2, 0)), count: 26, color: 0x26211e, additive: false, speed: 4, dir: V3(0, 1, 0), spread: .6, sizeMin: 1.6, sizeMax: 3.4, life: 3.6, gravity: 1.2, drag: 1, stagger: .7, opacity: .75 });
+    Kit.burst(st, { origin: top, count: 50, color: 0xffa020, emissive: 0xff6a00, emissiveIntensity: 2, speed: 9, size: .05, life: 1.6, floor: .02 });
+    foam.visible = false;
+    spill.visible = false;
+    rod.visible = false;
+    tint(target, CHAR, .4);
+    target.ice.visible = false;
+
+    // Dad goes backwards, his hat goes up
+    dad.pose = null; dad.carry = null; dad.mode = 'knocked';
+    const dFrom = dad.g.position.clone(), dTo = dFrom.clone().add(V3(.4, 0, -2.2));
+    Kit.tween(.6, k => { dad.g.position.lerpVectors(dFrom, dTo, k); dad.g.position.y = DAD_HOME.y + Math.sin(k * Math.PI) * .7; }, 'outQuad');
+    dad.mats.skin.forEach(m => m.color.setHex(0x5a4436));
+    dad.mats.shirt.forEach(m => m.color.multiplyScalar(.45));
+    const hw = hat.getWorldPosition(V3(0, 0, 0));
+    S.attach(hat);
+    Kit.tween(2, k => { hat.position.set(hw.x + k * 2.5, hw.y + Math.sin(k * Math.PI) * 5 - k * 1.5, hw.z - k * 1.6); hat.rotation.z = k * 9; }, 'linear');
+    // the gnome catches
+    Kit.tween(.5, k => { gnome.rotation.z = k * 1.45; gnome.position.y = Math.sin(k * Math.PI) * .25; }, 'outQuad');
+    Kit.puffs(st, { origin: gnome.position.clone().add(V3(0, .6, 0)), count: 12, color: 0xff8a2a, speed: 1.5, dir: V3(0, 1, 0), sizeMin: .3, sizeMax: .6, life: 1.4, stagger: 1.2, gravity: 2 });
+    setTimeout(() => SFX.gasp(1.6), 500);
+
+    // and the turkey leaves the garden
+    const up0 = target.g.position.clone(), APEX = 24;
+    cam.rate(5);
+    await Kit.tween(1.4, (k, dt, q) => {
+      target.g.position.set(up0.x - k * 2, up0.y + k * APEX, up0.z + k * 2.5);
+      target.g.rotation.x = k * 10; target.g.rotation.z = k * 4;
+      const p = target.g.position;
+      if (q > .35) cam.to([P.x - 3.5, 2.6, P.z + 9], [p.x, Math.min(p.y, 14), p.z]);   // a beat on the fireball first
+    }, 'outQuad');
+    api.caption('Where did the turkey go?');
+    others.forEach(t => t.label.retire(.4));
+    await Kit.wait(500);
+
+    const L = V3(P.x - 2.4, 0, P.z + 3.4);
+    cam.rate(3);
+    cam.to([L.x + 1.4, 1.5, L.z + 3.6], [L.x, 1.6, L.z], 3);
+    api.caption(null);
+    SFX.whistle(1.1);
+    target.label.visible = false;
+    const fFrom = V3(L.x + .6, APEX, L.z - .8);
+    await Kit.tween(1.1, k => {
+      target.g.position.lerpVectors(fFrom, L, k);
+      target.g.position.y = fFrom.y + (L.y + .05 - fFrom.y) * k;
+      target.g.rotation.x = 10 + k * 7;
+    }, 'inQuad');
+
+    /* ★ THUD ★ */
+    SFX.thud(.9); SFX.crash(.3);
+    st.shake(.3, .88);
+    target.g.position.set(L.x, .02, L.z);
+    target.g.rotation.set(Math.PI + .25, Kit.rnd(-.5, .5), .2);    // legs in the air
+    target.g.position.y = .5;
+    Kit.puffs(st, { origin: L.clone().add(V3(0, .2, 0)), count: 18, color: 0xffffff, additive: false, speed: 3, spread: 1, sizeMin: .3, sizeMax: .8, life: 1.2, gravity: -2, opacity: .9 });
+    Kit.burst(st, { origin: L.clone().add(V3(0, .2, 0)), count: 30, color: 0xf4f8ff, speed: 4, size: .06, life: 1.2, floor: .02 });
+    smoking = { turkey: target, t: 0 };
+    target.label.visible = true;
+    target.label.position.y = -.85;                                    // it is upside down
+    target.label.highlight(0xffd23f, 1.2);
+    target.label.material.depthTest = false; target.label.renderOrder = 30;
+    cam.to([L.x + 1.1, 1.3, L.z + 2.6], [L.x, .7, L.z], 3);
+    setTimeout(() => SFX.sizzle(1.4), 200);
+    await Kit.wait(1200);
+    cam.stop();
+  }
+
+  Picker.init({
+    key: 'turkey-fryer',
+    kicker: 'Deep fried',
+    stinger: () => { SFX.fry(1.2, .6); SFX.fanfare(); },
+    tagline: 'Dad has bought a turkey fryer. There is one turkey per person. The oil is at 180°C.',
+    goLabel: 'Light the burner',
+    againLabel: 'Call the fire brigade, go again',
+    verdict: n => `The fire brigade will be here shortly. Until then, ${n} goes first.`,
+    prewarm: [new THREE.MeshStandardMaterial({ color: 0x888888, emissive: 0x111111 }), new THREE.MeshStandardMaterial({ transparent: true, opacity: .8, side: THREE.DoubleSide })],
+    run,
+    reset: resetScene
+  });
+})();
+</script>
+</body>
+</html>

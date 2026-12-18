@@ -1,6 +1,6 @@
 # Crazy Pickers
 
-Seventeen stupid ways to decide who talks first in standup. Each one is a 3D scene
+Nineteen stupid ways to decide who talks first in standup. Each one is a 3D scene
 with sound. No build step, no dependencies, no network.
 
 **[Open them →](https://elliej.dev/crazy-pickers/)**
@@ -26,6 +26,8 @@ with sound. No build step, no dependencies, no network.
 | 🐦 | **Pigeon Strike** | The team on park benches. Two near misses, one direct hit |
 | 🐑 | **Counting Sheep** | An insomniac counts the team over a fence. Whoever clips it puts them to sleep |
 | ⛳ | **Lightning Golf** | A birdie on the 18th in a thunderstorm. Everyone raises a club; the storm picks one |
+| 🦃 | **Turkey Fryer** | Dad fries one turkey per person. One of them is still frozen |
+| 🦌 | **Reindeer Crossing** | Grandmas walking home from the Christmas party. A runaway reindeer takes one out |
 
 ## Names
 
